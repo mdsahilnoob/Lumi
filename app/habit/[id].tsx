@@ -1,43 +1,43 @@
 import React from 'react';
-import {
-  Alert,
-  SafeAreaView,
-  ScrollView,
-  StatusBar,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  View,
-} from 'react-native';
+import { Alert, Pressable, ScrollView, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { Ionicons } from '@expo/vector-icons';
+import { ArrowLeft, Check, Pencil, Share2, Target, Trash2 } from '@/lib/icons';
 import { useHabitStore, PASTEL_COLORS } from '@/app/store/habitStore';
 import type { Habit } from '@/utils/database';
-import { useTheme } from '@/hooks/useTheme';
-import { getResponsiveHeight, getResponsiveSize } from '@/utils/responsive';
 import { HabitHistory } from '@/app/components/HabitHistory';
 import { clientTools } from '@/utils/tools';
 import { DateTime } from 'luxon';
 import Share from 'react-native-share';
-
 import ViewShot from 'react-native-view-shot';
+import { Screen, ScreenHeader } from '@/components/app/screen';
+import { IconButton } from '@/components/app/icon-button';
+import { Card } from '@/components/ui/card';
+import { Text } from '@/components/ui/text';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Icon } from '@/components/ui/icon';
+import { cn } from '@/lib/utils';
+
+const WEEKLY_GOAL_OPTIONS = [1, 2, 3, 4, 5, 6, 7] as const;
 
 export default function HabitDetail() {
   const router = useRouter();
   const params = useLocalSearchParams();
   const habitId = Number(params.id);
-  const { colors, createThemedStyles } = useTheme();
   const { habits, refreshHabits, updateHabitColor, archiveHabit, unarchiveHabit, deleteHabit } =
     useHabitStore();
 
   const habit = habits.find(h => h.id === habitId) as Habit | undefined;
-  
+
   // Early return MUST be after all hooks but before conditional hooks
   // to avoid "Rendered fewer hooks than expected" error
   const [title, setTitle] = React.useState(habit?.title || '');
   const [isEditingTitle, setIsEditingTitle] = React.useState(false);
   const [selectedColor, setSelectedColor] = React.useState<string>(
     habit?.color || PASTEL_COLORS[0]
+  );
+  const [goalPerWeek, setGoalPerWeek] = React.useState<number>(
+    Math.min(7, Math.max(1, habit?.goal_per_week ?? 7))
   );
   // Track the currently visible month in the calendar
   const [visibleMonth, setVisibleMonth] = React.useState<number>(DateTime.now().month);
@@ -51,198 +51,9 @@ export default function HabitDetail() {
     if (habit) {
       setTitle(habit.title);
       setSelectedColor(habit.color);
+      setGoalPerWeek(Math.min(7, Math.max(1, habit.goal_per_week ?? 7)));
     }
-  }, [habit?.title, habit?.color]);
-
-  const styles = createThemedStyles(colors => ({
-    safeArea: {
-      flex: 1,
-      backgroundColor: colors.background,
-      paddingTop: getResponsiveHeight(28),
-    },
-    header: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      paddingHorizontal: getResponsiveSize(24),
-      paddingTop: getResponsiveHeight(20),
-      paddingBottom: getResponsiveSize(10),
-      borderBottomWidth: 1,
-      borderBottomColor: colors.border,
-    },
-    backButton: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'flex-start',
-      gap: getResponsiveSize(12),
-    },
-    backText: {
-      fontSize: getResponsiveSize(24),
-      fontFamily: 'MonaSans-Medium',
-      color: colors.text,
-      marginBottom: getResponsiveSize(3),
-    },
-    container: {
-      flex: 1,
-      paddingHorizontal: getResponsiveSize(20),
-      paddingTop: getResponsiveSize(24),
-    },
-    contentContainer: {
-      paddingBottom: getResponsiveSize(40),
-    },
-    card: {
-      backgroundColor: colors.card,
-      borderWidth: 1,
-      borderColor: colors.border,
-      borderRadius: getResponsiveSize(6),
-      padding: getResponsiveSize(16),
-      marginBottom: getResponsiveSize(12),
-    },
-    titleRow: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      marginBottom: getResponsiveSize(6),
-    },
-    titleText: {
-      fontSize: getResponsiveSize(24),
-      fontFamily: 'MonaSans-Bold',
-      color: colors.text,
-      flex: 1,
-    },
-    titleInput: {
-      fontSize: getResponsiveSize(22),
-      fontFamily: 'MonaSans-Medium',
-      color: colors.text,
-      borderWidth: 1,
-      borderColor: colors.primary,
-      borderRadius: getResponsiveSize(6),
-      paddingHorizontal: getResponsiveSize(10),
-      paddingVertical: getResponsiveSize(8),
-      backgroundColor: colors.background,
-      flex: 1,
-      marginRight: getResponsiveSize(12),
-    },
-    subtitle: {
-      fontSize: getResponsiveSize(14),
-      fontFamily: 'MonaSans-Regular',
-      color: colors.textSecondary,
-    },
-    iconButton: {
-      padding: getResponsiveSize(8),
-    },
-    statsGrid: {
-      flexDirection: 'row',
-      flexWrap: 'wrap',
-      justifyContent: 'space-between',
-      gap: getResponsiveSize(12),
-    },
-    statCard: {
-      backgroundColor: colors.card,
-      borderWidth: 1,
-      borderColor: colors.border,
-      borderRadius: getResponsiveSize(6),
-      padding: getResponsiveSize(12),
-      alignItems: 'flex-start',
-      justifyContent: 'center',
-      flex: 1,
-      minWidth: '48%',
-      marginBottom: getResponsiveSize(8),
-    },
-    statValue: {
-      fontSize: getResponsiveSize(20),
-      fontFamily: 'MonaSans-Bold',
-      color: colors.text,
-    },
-    statLabel: {
-      fontSize: getResponsiveSize(12),
-      fontFamily: 'MonaSans-Regular',
-      color: colors.textSecondary,
-    },
-    sectionTitle: {
-      fontSize: getResponsiveSize(16),
-      fontFamily: 'MonaSans-SemiBold',
-      color: colors.text,
-      marginBottom: getResponsiveSize(8),
-    },
-    sectionHeaderRow: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      marginBottom: getResponsiveSize(8),
-    },
-    colorGrid: {
-      flexDirection: 'row',
-      flexWrap: 'wrap',
-      justifyContent: 'flex-start',
-    },
-    colorSwatch: {
-      width: getResponsiveSize(32),
-      height: getResponsiveSize(32),
-      borderRadius: getResponsiveSize(16),
-      borderWidth: 1,
-      borderColor: colors.border,
-      marginRight: getResponsiveSize(10),
-      marginBottom: getResponsiveSize(10),
-    },
-    colorSelected: {
-      borderWidth: 2,
-      borderColor: colors.text,
-    },
-    actionRow: {
-      flexDirection: 'row',
-      marginTop: getResponsiveSize(8),
-      justifyContent: 'space-between',
-      marginBottom: getResponsiveSize(36),
-    },
-    actionButton: {
-      flex: 1,
-      paddingVertical: getResponsiveSize(12),
-      borderRadius: getResponsiveSize(8),
-      alignItems: 'center',
-      justifyContent: 'center',
-      borderWidth: 1,
-      borderColor: colors.border,
-      backgroundColor: colors.card,
-    },
-    actionDanger: {
-      borderColor: colors.error || '#FF6B6B',
-    },
-    actionText: {
-      fontSize: getResponsiveSize(14),
-      fontFamily: 'MonaSans-Medium',
-      color: colors.text,
-    },
-    actionDangerText: {
-      color: colors.error || '#FF6B6B',
-    },
-    shareImageContainer: {
-      backgroundColor: colors.background,
-      padding: getResponsiveSize(16),
-    },
-    shareImageHeader: {
-      marginBottom: getResponsiveSize(16),
-      alignItems: 'center',
-    },
-    shareImageTitle: {
-      fontSize: getResponsiveSize(24),
-      fontFamily: 'MonaSans-Bold',
-      color: colors.text,
-      textAlign: 'center',
-    },
-    shareImageSubtitle: {
-      fontSize: getResponsiveSize(14),
-      fontFamily: 'MonaSans-Regular',
-      color: colors.textSecondary,
-      marginTop: getResponsiveSize(4),
-      textAlign: 'center',
-    },
-    hiddenViewShot: {
-      position: 'absolute',
-      left: -9999,
-      opacity: 0,
-    },
-  }));
+  }, [habit?.title, habit?.color, habit?.goal_per_week]);
 
   // Don't early return here to avoid hook violation - handle in render instead
   const completions = habit?.completions || {};
@@ -252,10 +63,10 @@ export default function HabitDetail() {
     const visibleDate = DateTime.fromObject({ year: visibleYear, month: visibleMonth });
     const startOfMonth = visibleDate.startOf('month');
     const endOfMonth = visibleDate.endOf('month');
-    
+
     let longestStreak = 0;
     let currentStreak = 0;
-    
+
     // Iterate through each day in the visible month
     let day = startOfMonth;
     while (day <= endOfMonth) {
@@ -268,7 +79,7 @@ export default function HabitDetail() {
       }
       day = day.plus({ days: 1 });
     }
-    
+
     return longestStreak;
   };
 
@@ -278,14 +89,14 @@ export default function HabitDetail() {
     const startOfMonth = visibleDate.startOf('month');
     const endOfMonth = visibleDate.endOf('month');
     const now = DateTime.now();
-    
+
     // If viewing current month, only count up to today
     // If viewing past month, count entire month
     // If viewing future month, show 0
     const isCurrentMonth = visibleYear === now.year && visibleMonth === now.month;
     const isPastMonth = visibleDate < now.startOf('month');
     const isFutureMonth = visibleDate > now.endOf('month');
-    
+
     const endDate = isCurrentMonth ? now : endOfMonth;
 
     // Count completed days in visible month
@@ -298,22 +109,22 @@ export default function HabitDetail() {
     }, 0);
 
     // Days to consider for completion rate
-    const totalDays = isFutureMonth 
+    const totalDays = isFutureMonth
       ? 1 // Avoid division by zero
       : Math.max(1, Math.floor(endDate.diff(startOfMonth, 'days').days || 0) + 1);
-    
-    const completionRate = isFutureMonth 
-      ? 0 
+
+    const completionRate = isFutureMonth
+      ? 0
       : Math.min(100, Math.round((completedDays / totalDays) * 100));
-    
+
     // Total days in the visible month
     const totalDaysInMonth = visibleDate.daysInMonth || 30;
-    
+
     return { completedDays, totalDays, completionRate, totalDaysInMonth, isCurrentMonth, isPastMonth };
   };
 
   const { completedDays, completionRate, totalDaysInMonth, isCurrentMonth } = getTotals();
-  
+
   const handleMonthChange = React.useCallback((month: number, year: number) => {
     setVisibleMonth(month);
     setVisibleYear(year);
@@ -335,6 +146,21 @@ export default function HabitDetail() {
     if (!habit?.id) return;
     setSelectedColor(c);
     await updateHabitColor(habit.id.toString(), c);
+  };
+
+  const changeGoal = async (goal: number) => {
+    if (!habit?.id) return;
+    const nextGoal = Math.min(7, Math.max(1, goal));
+    setGoalPerWeek(nextGoal);
+
+    const result = await clientTools.updateHabit({
+      id: habit.id.toString(),
+      goal_per_week: nextGoal,
+    });
+
+    if (result.success) {
+      await refreshHabits();
+    }
   };
 
   const calendarShotRef = React.useRef<ViewShot>(null);
@@ -413,132 +239,148 @@ export default function HabitDetail() {
   }
 
   return (
-    <SafeAreaView style={styles.safeArea}>
-      <StatusBar barStyle={colors.statusBarStyle} />
-      <View style={styles.header}>
-        <TouchableOpacity onPress={() => router.back()} style={styles.backButton}>
-          <Ionicons name="arrow-back" size={getResponsiveSize(28)} color={colors.text} />
-          <Text style={styles.backText}>Habit</Text>
-        </TouchableOpacity>
-        <View />
-      </View>
+    <Screen>
+      <ScreenHeader
+        title="Habit"
+        left={<IconButton icon={ArrowLeft} label="Back" onPress={() => router.back()} />}
+      />
 
       <ScrollView
-        style={styles.container}
-        contentContainerStyle={styles.contentContainer}
+        className="flex-1 px-5 pt-2"
+        contentContainerStyle={{ paddingBottom: 40 }}
         keyboardShouldPersistTaps="handled">
-        <View style={styles.card}>
-          <View style={styles.titleRow}>
+        <Card className="mb-3 rounded-2xl p-4">
+          <View className="flex-row items-center justify-between gap-3">
             {isEditingTitle ? (
               <>
-                <TextInput
-                  style={styles.titleInput}
+                <Input
+                  className="flex-1"
                   value={title}
                   onChangeText={setTitle}
                   autoFocus
                   returnKeyType="done"
                   onSubmitEditing={saveTitle}
-                  placeholderTextColor={colors.textSecondary}
                 />
-                <TouchableOpacity onPress={saveTitle} style={styles.iconButton}>
-                  <Ionicons name="checkmark" size={getResponsiveSize(24)} color={colors.text} />
-                </TouchableOpacity>
+                <IconButton icon={Check} label="Save title" onPress={saveTitle} />
               </>
             ) : (
               <>
-                <Text style={styles.titleText} numberOfLines={2}>
+                <Text className="flex-1 text-2xl font-semibold" numberOfLines={2}>
                   {habit.title}
                 </Text>
-                <TouchableOpacity onPress={() => setIsEditingTitle(true)} style={styles.iconButton}>
-                  <Ionicons
-                    name="create-outline"
-                    size={getResponsiveSize(24)}
-                    color={colors.text}
-                  />
-                </TouchableOpacity>
+                <IconButton
+                  icon={Pencil}
+                  label="Edit title"
+                  onPress={() => setIsEditingTitle(true)}
+                />
               </>
             )}
           </View>
+        </Card>
+
+        <View className="mb-3 flex-row gap-3">
+          <Card className="flex-1 rounded-2xl px-3 py-3">
+            <Text className="text-xl font-bold">{getLongestStreakInMonth()} days</Text>
+            <Text className="text-xs text-muted-foreground">Longest streak</Text>
+          </Card>
+          <Card className="flex-1 rounded-2xl px-3 py-3">
+            <Text className="text-xl font-bold">{completionRate}%</Text>
+            <Text className="text-xs text-muted-foreground">Completion rate</Text>
+          </Card>
         </View>
 
-        <View style={styles.statsGrid}>
-          <View style={styles.statCard}>
-            <Text style={styles.statValue}>{getLongestStreakInMonth()} days</Text>
-            <Text style={styles.statLabel}>Longest streak</Text>
-          </View>
-          <View style={styles.statCard}>
-            <Text style={styles.statValue}>{completionRate}%</Text>
-            <Text style={styles.statLabel}>Completion rate</Text>
-          </View>
-        </View>
-
-        <View style={[styles.card, { marginTop: getResponsiveSize(16) }]}>
-          <View style={styles.sectionHeaderRow}>
-            <Text style={styles.sectionTitle}>
-              {isCurrentMonth 
-                ? 'Monthly Stats' 
-                : `Stats - ${DateTime.fromObject({ year: visibleYear, month: visibleMonth }).toFormat('MMMM yyyy')}`
-              }
+        <Card className="mt-3 gap-3 rounded-2xl p-4">
+          <View className="flex-row items-center justify-between">
+            <Text className="flex-1 text-base font-semibold">
+              {isCurrentMonth
+                ? 'Monthly Stats'
+                : `Stats - ${DateTime.fromObject({ year: visibleYear, month: visibleMonth }).toFormat('MMMM yyyy')}`}
             </Text>
-            <TouchableOpacity onPress={handleShareCalendar} style={styles.iconButton}>
-              <Ionicons name="arrow-redo-outline" size={getResponsiveSize(24)} color={colors.text} />
-            </TouchableOpacity>
+            <IconButton icon={Share2} label="Share month" onPress={handleShareCalendar} />
           </View>
           <HabitHistory habit={habit} onClose={() => {}} onMonthChange={handleMonthChange} />
-        </View>
+        </Card>
 
         {/* Hidden ViewShot for sharing - includes header */}
-        <ViewShot 
-          ref={calendarShotRef} 
-          options={{ format: 'png', quality: 1 }} 
-          style={styles.hiddenViewShot}
-          key={`${visibleYear}-${visibleMonth}`}
-        >
-          <View style={styles.shareImageContainer}>
-            <View style={styles.shareImageHeader}>
-              <Text style={styles.shareImageTitle}>{habit.title}</Text>
-              <Text style={styles.shareImageSubtitle}>
+        <ViewShot
+          ref={calendarShotRef}
+          options={{ format: 'png', quality: 1 }}
+          style={{ position: 'absolute', left: -9999, opacity: 0 }}
+          key={`${visibleYear}-${visibleMonth}`}>
+          <View className="bg-background p-4">
+            <View className="mb-4 items-center">
+              <Text className="text-center text-2xl font-bold">{habit.title}</Text>
+              <Text className="mt-1 text-center text-sm text-muted-foreground">
                 {DateTime.fromObject({ year: visibleYear, month: visibleMonth }).toFormat('MMMM yyyy')} • {completedDays}/{totalDaysInMonth} days completed
               </Text>
             </View>
-            <HabitHistory 
-              habit={habit} 
-              onClose={() => {}} 
+            <HabitHistory
+              habit={habit}
+              onClose={() => {}}
               initialMonth={visibleMonth}
               initialYear={visibleYear}
             />
           </View>
         </ViewShot>
 
-        <View style={[styles.card, { marginTop: getResponsiveSize(16) }]}>
-          <Text style={styles.sectionTitle}>Color</Text>
-          <View style={styles.colorGrid}>
+        <Card className="mt-4 rounded-2xl p-4">
+          <View className="mb-3 flex-row items-center justify-between">
+            <View className="flex-row items-center gap-2">
+              <Icon as={Target} size={16} className="text-muted-foreground" />
+              <Text className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
+                Weekly target
+              </Text>
+            </View>
+            <Text className="text-sm font-medium">{goalPerWeek} days / week</Text>
+          </View>
+          <View className="flex-row gap-1">
+            {WEEKLY_GOAL_OPTIONS.map(day => (
+              <Button
+                key={day}
+                size="sm"
+                variant={goalPerWeek === day ? 'default' : 'outline'}
+                className="h-10 flex-1 rounded-full px-0"
+                onPress={() => changeGoal(day)}
+                accessibilityLabel={`Set weekly target to ${day} days`}>
+                <Text>{day}</Text>
+              </Button>
+            ))}
+          </View>
+        </Card>
+
+        <Card className="mt-4 rounded-2xl p-4">
+          <Text className="mb-3 text-xs font-semibold uppercase tracking-widest text-muted-foreground">
+            Color
+          </Text>
+          <View className="flex-row flex-wrap">
             {PASTEL_COLORS.map(c => (
-              <TouchableOpacity
+              <Pressable
                 key={c}
                 onPress={() => changeColor(c)}
-                style={[
-                  styles.colorSwatch,
-                  { backgroundColor: c },
-                  selectedColor === c && styles.colorSelected,
-                ]}
+                accessibilityLabel={`Select color ${c}`}
+                className={cn(
+                  'mb-2.5 mr-2.5 size-8 rounded-full border border-border',
+                  selectedColor === c && 'border-2 border-foreground'
+                )}
+                style={{ backgroundColor: c }}
               />
             ))}
           </View>
+        </Card>
+
+        <View className="mt-4 flex-row gap-3 pb-8">
+          <Button variant="outline" className="flex-1 rounded-full" onPress={handleArchiveToggle}>
+            <Text>{habit.archived ? 'Unarchive' : 'Archive'}</Text>
+          </Button>
+          <Button
+            variant="outline"
+            className="flex-1 rounded-full border-destructive"
+            onPress={handleDelete}>
+            <Icon as={Trash2} size={16} className="text-destructive" />
+            <Text className="text-destructive">Delete</Text>
+          </Button>
         </View>
-        <View style={styles.actionRow}>
-            <TouchableOpacity
-              style={[styles.actionButton, { marginRight: getResponsiveSize(12) }]}
-              onPress={handleArchiveToggle}>
-              <Text style={styles.actionText}>{habit.archived ? 'Unarchive' : 'Archive'}</Text>
-            </TouchableOpacity>
-            <TouchableOpacity
-              style={[styles.actionButton, styles.actionDanger]}
-              onPress={handleDelete}>
-              <Text style={[styles.actionText, styles.actionDangerText]}>Delete</Text>
-            </TouchableOpacity>
-          </View>
       </ScrollView>
-    </SafeAreaView>
+    </Screen>
   );
 }

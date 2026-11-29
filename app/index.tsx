@@ -1,4 +1,4 @@
-import { BookOpen, Flame, ListTodo, NotebookPen, Settings2 } from '@/lib/icons';
+import { BookOpen, Flame, ListTodo, NotebookPen, Plus, Search, Settings2, TrendingUp } from '@/lib/icons';
 import React from 'react';
 import { ScrollView, View } from 'react-native';
 import { useRouter } from 'expo-router';
@@ -6,6 +6,10 @@ import { useTaskStore } from './store/taskStore';
 import { useMemoryStore } from './store/memoryStore';
 import { useUsageStore } from './store/usageStore';
 import { useUserStore } from './store/userStore';
+import { useTranslation } from '@/utils/i18n';
+import { Button } from '@/components/ui/button';
+import { Text } from '@/components/ui/text';
+import { Icon } from '@/components/ui/icon';
 import { Screen, ScreenHeader, SectionTitle } from '@/components/app/screen';
 import { IconButton } from '@/components/app/icon-button';
 import HomeCard from './components/HomeCard';
@@ -24,6 +28,7 @@ export default function Page() {
     requestUsagePermission,
   } = useUsageStore();
   const { username, hasCompletedOnboarding } = useUserStore();
+  const { t } = useTranslation();
 
   const checkUsagePermissionStatus = async () => {
     const hasPermission = await checkPermissionStatus();
@@ -46,14 +51,26 @@ export default function Page() {
   return (
     <Screen>
       <ScreenHeader
-        title={`Hello ${username}`}
-        subtitle="Here's your day at a glance"
+        title={t('home.greeting', { name: username })}
+        subtitle={t('home.subtitle')}
         right={
-          <IconButton
-            icon={Settings2}
-            label="Settings"
-            onPress={() => router.push('/settings')}
-          />
+          <View className="flex-row">
+            <IconButton
+              icon={Plus}
+              label={t('home.quickCapture')}
+              onPress={() => router.push('/quick-capture')}
+            />
+            <IconButton
+              icon={Search}
+              label={t('home.search')}
+              onPress={() => router.push('/search')}
+            />
+            <IconButton
+              icon={Settings2}
+              label={t('home.settings')}
+              onPress={() => router.push('/settings')}
+            />
+          </View>
         }
       />
 
@@ -61,19 +78,35 @@ export default function Page() {
         className="flex-1"
         contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 40 }}>
         <View className="flex-row gap-3">
-          <HomeCard title="Tasks" icon={ListTodo} onPress={() => router.push('/tasks')} />
-          <HomeCard title="Notes" icon={NotebookPen} onPress={() => router.push('/notes')} />
+          <HomeCard
+            title={t('home.tasks')}
+            subtitle={t('home.tasksSubtitle')}
+            icon={ListTodo}
+            onPress={() => router.push('/tasks')}
+          />
+          <HomeCard
+            title={t('home.notes')}
+            subtitle={t('home.notesSubtitle')}
+            icon={NotebookPen}
+            onPress={() => router.push('/notes')}
+          />
         </View>
         <View className="mt-3 flex-row gap-3">
-          <HomeCard title="Streaks" icon={Flame} onPress={() => router.push('/habits')} />
           <HomeCard
-            title="Reflections"
+            title={t('home.streaks')}
+            subtitle={t('home.streaksSubtitle')}
+            icon={Flame}
+            onPress={() => router.push('/habits')}
+          />
+          <HomeCard
+            title={t('home.reflections')}
+            subtitle={t('home.reflectionsSubtitle')}
             icon={BookOpen}
             onPress={() => router.push('/reflections')}
           />
         </View>
 
-        <SectionTitle>Screen time</SectionTitle>
+        <SectionTitle>{t('home.screenTime')}</SectionTitle>
         <UsageChart
           usageData={usageData}
           hasPermission={hasUsagePermission === null ? undefined : hasUsagePermission}
@@ -81,6 +114,14 @@ export default function Page() {
             await requestUsagePermission();
           }}
         />
+
+        <Button
+          variant="outline"
+          className="mt-4 h-12 rounded-2xl"
+          onPress={() => router.push('/weekly-review')}>
+          <Icon as={TrendingUp} size={18} />
+          <Text>{t('home.weeklyReview')}</Text>
+        </Button>
       </ScrollView>
     </Screen>
   );

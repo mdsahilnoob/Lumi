@@ -1,465 +1,289 @@
+import React from 'react';
 import {
-  View,
-  Text,
-  StyleSheet,
-  TouchableOpacity,
-  ScrollView,
-  SafeAreaView,
-  RefreshControl,
-  StatusBar,
-  Dimensions,
-  TextInput,
+  KeyboardAvoidingView,
   Platform,
-  TouchableWithoutFeedback,
-  Keyboard,
+  RefreshControl,
+  ScrollView,
+  View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import React from 'react';
 import { useRouter } from 'expo-router';
-import AsyncStorage from '@react-native-async-storage/async-storage';
-import { Ionicons } from '@expo/vector-icons';
-import { useTaskStore } from './store/taskStore';
-import { formatDate } from '@/utils/commons';
 import { DateTime } from 'luxon';
-import { clientTools } from '@/utils/tools';
-import { parseTaskInput, parseRecurringInput } from '@/utils/taskParser';
-import { Gesture, GestureDetector, GestureHandlerRootView } from 'react-native-gesture-handler';
-import Animated, {
-  useSharedValue,
-  useAnimatedStyle,
-  withTiming,
-  withSpring,
-  runOnJS,
-} from 'react-native-reanimated';
-import { getResponsiveSize, getResponsiveHeight } from '../utils/responsive';
-import { useTheme } from '@/hooks/useTheme';
-import InputContainer from './components/inputContainer';
+import { ArrowLeft, BarChart3, Check, Pencil, Repeat, Trash2 } from '@/lib/icons';
+import { useTaskStore } from './store/taskStore';
 import { useRecurringStore } from './store/recurringStore';
+import { formatDate } from '@/utils/commons';
+import { parseTaskInput, parseRecurringInput } from '@/utils/taskParser';
+import InputContainer from './components/inputContainer';
+import { Screen, ScreenHeader } from '@/components/app/screen';
+import { IconButton } from '@/components/app/icon-button';
+import { Card, CardContent } from '@/components/ui/card';
+import { Text } from '@/components/ui/text';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Switch } from '@/components/ui/switch';
+import { Badge } from '@/components/ui/badge';
+import { Separator } from '@/components/ui/separator';
+import { Icon } from '@/components/ui/icon';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
+import type { Task, RecurringReminder } from '@/utils/database';
 
-const SwipeableTaskItem = ({
-  task,
-  onToggle,
-  onDelete,
-  onUpdate,
-  isDemo = false,
-  onDemoComplete,
-  isEditing,
-  onEditStart,
-  onEditEnd,
-}: any) => {
-  const { colors } = useTheme();
-  const translateX = useSharedValue(0);
-  const itemHeight = useSharedValue(0);
-  const itemOpacity = useSharedValue(1);
-  const screenWidth = Dimensions.get('window').width;
-  const [editText, setEditText] = React.useState(task.title);
-  const editInputRef = React.useRef<React.ComponentRef<typeof TextInput>>(null);
+type TaskItem = Task & { type?: 'task' };
+type TaskRecurrence = NonNullable<Task['recurrence']>;
+type RepeatValue = 'none' | TaskRecurrence;
 
-  const DELETE_THRESHOLD = 0.3; // 30% of screen width to trigger delete
-  const REVEAL_THRESHOLD = 0.15; // 15% of screen width to reveal delete button
+const REPEAT_OPTIONS: { value: RepeatValue; label: string }[] = [
+  { value: 'none', label: 'None' },
+  { value: 'daily', label: 'Daily' },
+  { value: 'weekly', label: 'Weekly' },
+  { value: 'monthly', label: 'Monthly' },
+  { value: 'every_n_days', label: 'Every N days' },
+];
 
-  // Focus input when edit mode starts
-  React.useEffect(() => {
-    if (isEditing) {
-      setEditText(task.title);
-      setTimeout(() => {
-        editInputRef.current?.focus();
-      }, 100);
+const getRecurrenceLabel = (recurrence?: Task['recurrence'], interval?: number | null) => {
+  switch (recurrence) {
+    case 'daily':
+      return 'Daily';
+    case 'weekly':
+      return 'Weekly';
+    case 'monthly':
+      return 'Monthly';
+    case 'every_n_days': {
+      const days = Math.max(1, interval ?? 1);
+      return `Every ${days} ${days === 1 ? 'day' : 'days'}`;
     }
-  }, [isEditing, task.title]);
-
-  // Handle keyboard dismiss
-  React.useEffect(() => {
-    if (!isEditing) return;
-
-    const keyboardDidHideListener = Keyboard.addListener('keyboardDidHide', () => {
-      // Use setTimeout to ensure the TextInput has lost focus
-      setTimeout(() => {
-        if (editText.trim() && editText.trim() !== task.title) {
-          onUpdate(task.id, { title: editText.trim() });
-        }
-        onEditEnd();
-      }, 100);
-    });
-
-    return () => {
-      keyboardDidHideListener.remove();
-    };
-  }, [isEditing, editText, task.title]);
-
-  const handleDelete = async () => {
-    await onDelete(task.id);
-  };
-
-  const handleSaveEdit = async () => {
-    if (editText.trim() && editText.trim() !== task.title) {
-      await onUpdate(task.id, { title: editText.trim() });
-    }
-    onEditEnd();
-  };
-
-  const handleCancelEdit = () => {
-    setEditText(task.title);
-    onEditEnd();
-  };
-
-  // Demo animation effect
-  React.useEffect(() => {
-    if (isDemo) {
-      const demoSequence = async () => {
-        // Wait a bit, then swipe right
-        await new Promise(resolve => setTimeout(resolve, 500));
-        translateX.value = withTiming(screenWidth * REVEAL_THRESHOLD, { duration: 800 });
-
-        // Hold for a moment
-        await new Promise(resolve => setTimeout(resolve, 1500));
-
-        // Swipe back
-        translateX.value = withSpring(0, { duration: 600 });
-
-        // Wait for animation to complete, then notify parent
-        await new Promise(resolve => setTimeout(resolve, 800));
-        if (onDemoComplete) {
-          runOnJS(onDemoComplete)();
-        }
-      };
-
-      demoSequence();
-    }
-  }, [isDemo]);
-
-  const pan = Gesture.Pan()
-    .activeOffsetX([-10, 10])
-    .enabled(!isEditing) // Disable swipe when editing
-    .onChange(event => {
-      // Only allow swiping right (positive values)
-      if (event.translationX > 0) {
-        translateX.value = event.translationX;
-      }
-    })
-    .onFinalize(event => {
-      const swipeDistance = Math.abs(event.translationX);
-      const deleteThreshold = screenWidth * DELETE_THRESHOLD;
-      const revealThreshold = screenWidth * REVEAL_THRESHOLD;
-
-      if (swipeDistance > deleteThreshold) {
-        // Delete the item
-        translateX.value = withTiming(screenWidth, { duration: 300 });
-        itemHeight.value = withTiming(0, { duration: 300 });
-        itemOpacity.value = withTiming(0, { duration: 300 }, () => {
-          runOnJS(handleDelete)();
-        });
-      } else if (swipeDistance > revealThreshold) {
-        // Snap to reveal delete button
-        translateX.value = withSpring(screenWidth * REVEAL_THRESHOLD);
-      } else {
-        // Snap back to original position
-        translateX.value = withSpring(0);
-      }
-    });
-
-  // Double tap gesture for editing
-  const doubleTap = Gesture.Tap()
-    .numberOfTaps(2)
-    .enabled(!isDemo) // Disable during demo
-    .onStart(() => {
-      if (!isEditing) {
-        runOnJS(onEditStart)(task.id);
-      }
-    });
-
-  const animatedStyle = useAnimatedStyle(() => ({
-    transform: [{ translateX: translateX.value }],
-  }));
-
-  const containerStyle = useAnimatedStyle(() => ({
-    height: itemHeight.value || 'auto',
-    opacity: itemOpacity.value,
-  }));
-
-  const deleteButtonStyle = useAnimatedStyle(() => ({
-    opacity: translateX.value > screenWidth * REVEAL_THRESHOLD * 0.5 ? 1 : 0,
-  }));
-
-  const itemStyles = StyleSheet.create({
-    swipeContainer: {
-      position: 'relative',
-      marginBottom: getResponsiveSize(12),
-    },
-    deleteBackground: {
-      position: 'absolute',
-      left: 0,
-      top: 0,
-      bottom: 0,
-      backgroundColor: colors.divider,
-      justifyContent: 'center',
-      alignItems: 'center',
-      width: '100%',
-    },
-    deleteButtonTouchable: {
-      flex: 1,
-      justifyContent: 'center',
-      alignItems: 'flex-start',
-      width: '100%',
-      paddingLeft: getResponsiveSize(24),
-    },
-    taskItem: {
-      flexDirection: 'row',
-      alignItems: 'flex-start',
-      paddingVertical: getResponsiveSize(12),
-      borderBottomWidth: 1,
-      borderBottomColor: colors.border,
-      gap: getResponsiveSize(12),
-      marginBottom: getResponsiveSize(12),
-      backgroundColor: colors.background,
-    },
-    taskContent: {
-      flex: 1,
-    },
-    taskText: {
-      fontSize: getResponsiveSize(20),
-      fontFamily: 'MonaSans-Regular',
-      color: task.status === 'done' ? colors.textSecondary : colors.text,
-      marginBottom: getResponsiveSize(4),
-      textDecorationLine: task.status === 'done' ? 'line-through' : 'none',
-    },
-    taskEditInput: {
-      fontSize: getResponsiveSize(20),
-      fontFamily: 'MonaSans-Regular',
-      color: colors.text,
-      marginBottom: getResponsiveSize(4),
-      borderWidth: 1,
-      borderColor: colors.primary,
-      borderRadius: getResponsiveSize(6),
-      paddingHorizontal: getResponsiveSize(8),
-      paddingVertical: getResponsiveSize(4),
-      backgroundColor: colors.background,
-    },
-    taskDate: {
-      fontSize: getResponsiveSize(14),
-      fontFamily: 'MonaSans-Regular',
-      color: colors.textSecondary,
-    },
-    taskCheckbox: {
-      width: getResponsiveSize(28),
-      height: getResponsiveSize(28),
-      borderRadius: getResponsiveSize(4),
-      borderWidth: 1,
-      borderColor: colors.text,
-      marginTop: getResponsiveSize(4),
-      alignItems: 'center',
-      justifyContent: 'center',
-      backgroundColor: task.status === 'done' ? colors.text : 'transparent',
-    },
-  });
-
-  return (
-    <Animated.View style={containerStyle}>
-      <View style={itemStyles.swipeContainer}>
-        {/* Delete button background */}
-        <Animated.View style={[itemStyles.deleteBackground, deleteButtonStyle]}>
-          <TouchableOpacity style={itemStyles.deleteButtonTouchable} onPress={handleDelete}>
-            <Ionicons name="trash-outline" size={getResponsiveSize(24)} color={colors.text} />
-          </TouchableOpacity>
-        </Animated.View>
-
-        {/* Main task item */}
-        <GestureDetector gesture={Gesture.Simultaneous(pan, doubleTap)}>
-          <Animated.View style={[itemStyles.taskItem, animatedStyle]}>
-            <View style={itemStyles.taskContent}>
-              {isEditing ? (
-                <TextInput
-                  ref={editInputRef}
-                  style={itemStyles.taskEditInput}
-                  value={editText}
-                  onChangeText={setEditText}
-                  onEndEditing={handleSaveEdit}
-                  onSubmitEditing={handleSaveEdit}
-                  returnKeyType="done"
-                  multiline={false}
-                  selectTextOnFocus={true}
-                  blurOnSubmit={true}
-                />
-              ) : (
-                <Text style={itemStyles.taskText}>{task.title}</Text>
-              )}
-              <Text style={itemStyles.taskDate}>
-                {formatDate(task.due_date || task.reminder_date || '')}
-              </Text>
-            </View>
-            <TouchableOpacity
-              style={itemStyles.taskCheckbox}
-              onPress={() => onToggle(task.id, task.status)}
-              disabled={isEditing}>
-              {task.status === 'done' && (
-                <Ionicons
-                  name="checkmark"
-                  size={getResponsiveSize(20)}
-                  color={colors.primaryText}
-                />
-              )}
-            </TouchableOpacity>
-          </Animated.View>
-        </GestureDetector>
-      </View>
-    </Animated.View>
-  );
+    default:
+      return null;
+  }
 };
 
-const RecurringSwipeableItem = ({
+const parseInterval = (value: string) => {
+  const parsed = parseInt(value, 10);
+  return Number.isFinite(parsed) ? Math.max(1, parsed) : 1;
+};
+
+const TASK_EXAMPLES = [
+  { example: '"call mom at 7pm"', description: 'Set a specific time' },
+  { example: '"gym session tomorrow"', description: 'Schedule for tomorrow' },
+  { example: '"doctor appointment friday at 2pm"', description: 'Set day and time' },
+  { example: '"buy groceries"', description: 'No time needed' },
+];
+
+function RecurrenceSelector({
+  value,
+  onChange,
+  interval,
+  onIntervalChange,
+}: {
+  value: RepeatValue;
+  onChange: (value: RepeatValue) => void;
+  interval: string;
+  onIntervalChange: (value: string) => void;
+}) {
+  return (
+    <View className="gap-2 px-1">
+      <View className="flex-row items-center gap-2">
+        <Icon as={Repeat} size={14} className="text-muted-foreground" />
+        <Text className="text-xs font-medium text-muted-foreground">Repeat</Text>
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
+          className="flex-1"
+          contentContainerStyle={{ gap: 6 }}>
+          {REPEAT_OPTIONS.map(option => (
+            <Button
+              key={option.value}
+              size="sm"
+              variant={value === option.value ? 'default' : 'outline'}
+              className="h-7 rounded-full px-3"
+              accessibilityState={{ selected: value === option.value }}
+              onPress={() => onChange(option.value)}>
+              <Text className="text-xs">{option.label}</Text>
+            </Button>
+          ))}
+        </ScrollView>
+      </View>
+
+      {value === 'every_n_days' ? (
+        <View className="flex-row items-center gap-2">
+          <Text className="text-xs text-muted-foreground">Repeat every</Text>
+          <Input
+            value={interval}
+            onChangeText={text => onIntervalChange(text.replace(/[^0-9]/g, ''))}
+            onBlur={() => onIntervalChange(String(parseInterval(interval)))}
+            keyboardType="number-pad"
+            className="h-8 w-16 text-center"
+            placeholder="1"
+            maxLength={3}
+            accessibilityLabel="Recurrence interval in days"
+          />
+          <Text className="text-xs text-muted-foreground">days</Text>
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
+function SectionHeader({ title, count }: { title: string; count: number }) {
+  return (
+    <View className="mb-2 mt-5 flex-row items-center justify-between px-1">
+      <Text className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
+        {title}
+      </Text>
+      <Badge variant="secondary">
+        <Text>{count}</Text>
+      </Badge>
+    </View>
+  );
+}
+
+function TaskRow({
+  task,
+  onToggle,
+  onEdit,
+  onDelete,
+}: {
+  task: TaskItem;
+  onToggle: (id: number, status: 'todo' | 'done') => void;
+  onEdit: (task: TaskItem) => void;
+  onDelete: (id: number) => void;
+}) {
+  const done = task.status === 'done';
+  const id = task.id;
+  const dateLabel = formatDate(task.due_date || task.reminder_date || '');
+  const recurrenceLabel = getRecurrenceLabel(task.recurrence, task.recurrence_interval);
+
+  return (
+    <View className="flex-row items-start gap-3 p-4">
+      <View className="pt-0.5">
+        <Switch
+          testID={`toggle-item-${id}`}
+          checked={done}
+          onCheckedChange={() => {
+            if (id !== undefined) onToggle(id, task.status);
+          }}
+          accessibilityLabel={done ? `Mark ${task.title} as not done` : `Mark ${task.title} as done`}
+        />
+      </View>
+
+      <View className="flex-1">
+        <Text
+          className={
+            done
+              ? 'text-base text-muted-foreground line-through'
+              : 'text-base font-medium text-foreground'
+          }>
+          {task.title}
+        </Text>
+        <View className="mt-1 flex-row flex-wrap items-center gap-2">
+          {dateLabel ? (
+            <Text className="text-xs text-muted-foreground">{dateLabel}</Text>
+          ) : null}
+          {recurrenceLabel ? (
+            <Badge variant="secondary" className="gap-1">
+              <Icon as={Repeat} size={10} />
+              <Text>{recurrenceLabel}</Text>
+            </Badge>
+          ) : null}
+        </View>
+      </View>
+
+      <View className="flex-row items-center gap-1">
+        <Button
+          variant="ghost"
+          size="icon"
+          className="h-8 w-8 rounded-full"
+          accessibilityLabel={`Edit ${task.title}`}
+          onPress={() => onEdit(task)}>
+          <Icon as={Pencil} size={16} className="text-muted-foreground" />
+        </Button>
+        <Button
+          variant="ghost"
+          size="icon"
+          className="h-8 w-8 rounded-full"
+          testID={`delete-item-${id}`}
+          accessibilityLabel={`Delete ${task.title}`}
+          onPress={() => {
+            if (id !== undefined) onDelete(id);
+          }}>
+          <Icon as={Trash2} size={16} className="text-destructive" />
+        </Button>
+      </View>
+    </View>
+  );
+}
+
+function RecurringRow({
   reminder,
   checked,
   onToggle,
   onDelete,
 }: {
-  reminder: any;
+  reminder: RecurringReminder;
   checked: boolean;
   onToggle: (id: number) => void | Promise<void>;
   onDelete: (id: number) => void | Promise<void>;
-}) => {
-  const { colors } = useTheme();
-  const translateX = useSharedValue(0);
-  const itemHeight = useSharedValue(0);
-  const itemOpacity = useSharedValue(1);
-  const screenWidth = Dimensions.get('window').width;
-
-  const DELETE_THRESHOLD = 0.3;
-  const REVEAL_THRESHOLD = 0.15;
-
-  const pan = Gesture.Pan()
-    .activeOffsetX([-10, 10])
-    .onChange(event => {
-      if (event.translationX > 0) {
-        translateX.value = event.translationX;
-      }
-    })
-    .onFinalize(event => {
-      const swipeDistance = Math.abs(event.translationX);
-      const deleteThreshold = screenWidth * DELETE_THRESHOLD;
-      const revealThreshold = screenWidth * REVEAL_THRESHOLD;
-
-      if (swipeDistance > deleteThreshold) {
-        translateX.value = withTiming(screenWidth, { duration: 300 });
-        itemHeight.value = withTiming(0, { duration: 300 });
-        itemOpacity.value = withTiming(0, { duration: 300 }, () => {
-          runOnJS(onDelete)(reminder.id);
-        });
-      } else if (swipeDistance > revealThreshold) {
-        translateX.value = withSpring(screenWidth * REVEAL_THRESHOLD);
-      } else {
-        translateX.value = withSpring(0);
-      }
-    });
-
-  const animatedStyle = useAnimatedStyle(() => ({
-    transform: [{ translateX: translateX.value }],
-  }));
-
-  const containerStyle = useAnimatedStyle(() => ({
-    height: itemHeight.value || 'auto',
-    opacity: itemOpacity.value,
-  }));
-
-  const deleteButtonStyle = useAnimatedStyle(() => ({
-    opacity: translateX.value > screenWidth * REVEAL_THRESHOLD * 0.5 ? 1 : 0,
-  }));
-
-  const itemStyles = StyleSheet.create({
-    swipeContainer: {
-      position: 'relative',
-      marginBottom: getResponsiveSize(12),
-    },
-    deleteBackground: {
-      position: 'absolute',
-      left: 0,
-      top: 0,
-      bottom: 0,
-      backgroundColor: colors.divider,
-      justifyContent: 'center',
-      alignItems: 'center',
-      width: '100%',
-    },
-    deleteButtonTouchable: {
-      flex: 1,
-      justifyContent: 'center',
-      alignItems: 'flex-start',
-      width: '100%',
-      paddingLeft: getResponsiveSize(24),
-    },
-    itemRow: {
-      flexDirection: 'row',
-      alignItems: 'flex-start',
-      paddingVertical: getResponsiveSize(12),
-      borderBottomWidth: 1,
-      borderBottomColor: colors.border,
-      gap: getResponsiveSize(12),
-      marginBottom: getResponsiveSize(12),
-      backgroundColor: colors.background,
-    },
-    content: {
-      flex: 1,
-    },
-    title: {
-      fontSize: getResponsiveSize(20),
-      fontFamily: 'MonaSans-Regular',
-      color: colors.text,
-      marginBottom: getResponsiveSize(4),
-    },
-    date: {
-      fontSize: getResponsiveSize(14),
-      fontFamily: 'MonaSans-Regular',
-      color: colors.textSecondary,
-    },
-    checkbox: {
-      width: getResponsiveSize(28),
-      height: getResponsiveSize(28),
-      borderRadius: getResponsiveSize(4),
-      borderWidth: 1,
-      borderColor: colors.text,
-      marginTop: getResponsiveSize(4),
-      alignItems: 'center',
-      justifyContent: 'center',
-      backgroundColor: 'transparent',
-    },
-  });
+}) {
+  const id = reminder.id;
 
   return (
-    <Animated.View style={containerStyle}>
-      <View style={itemStyles.swipeContainer}>
-        <Animated.View style={[itemStyles.deleteBackground, deleteButtonStyle]}>
-          <TouchableOpacity style={itemStyles.deleteButtonTouchable} onPress={() => onDelete(reminder.id)}>
-            <Ionicons name="trash-outline" size={getResponsiveSize(24)} color={colors.text} />
-          </TouchableOpacity>
-        </Animated.View>
-
-        <GestureDetector gesture={pan}>
-          <Animated.View style={[itemStyles.itemRow, animatedStyle]}>
-            <View style={itemStyles.content}>
-              <Text style={itemStyles.title}>{reminder.title}</Text>
-              <Text style={itemStyles.date}>Next reminder: {formatDate(reminder.next_occurrence)}</Text>
-            </View>
-            <TouchableOpacity
-              style={[itemStyles.checkbox, checked ? { backgroundColor: colors.text } : null]}
-              onPress={() => onToggle(reminder.id)}
-            >
-              {checked && (
-                <Ionicons
-                  name="checkmark"
-                  size={getResponsiveSize(20)}
-                  color={colors.primaryText}
-                />
-              )}
-            </TouchableOpacity>
-          </Animated.View>
-        </GestureDetector>
+    <View className="flex-row items-center gap-3 p-4">
+      <View className="rounded-full bg-muted p-2">
+        <Icon as={Repeat} size={14} className="text-muted-foreground" />
       </View>
-    </Animated.View>
+
+      <View className="flex-1">
+        <View className="flex-row items-center gap-2">
+          <Text className="text-base font-medium text-foreground">{reminder.title}</Text>
+          {checked ? (
+            <Badge variant="secondary">
+              <Text>Skipped</Text>
+            </Badge>
+          ) : null}
+        </View>
+        <Text className="mt-1 text-xs text-muted-foreground">
+          Next reminder: {formatDate(reminder.next_occurrence)}
+        </Text>
+      </View>
+
+      <View className="flex-row items-center gap-1">
+        <Button
+          variant={checked ? 'default' : 'outline'}
+          size="icon"
+          className="h-8 w-8 rounded-full"
+          testID={`toggle-item-recurring-${id}`}
+          accessibilityLabel={checked ? `Unskip ${reminder.title}` : `Skip ${reminder.title}`}
+          onPress={() => {
+            if (id !== undefined) onToggle(id);
+          }}>
+          <Icon as={Check} size={14} />
+        </Button>
+        <Button
+          variant="ghost"
+          size="icon"
+          className="h-8 w-8 rounded-full"
+          testID={`delete-item-recurring-${id}`}
+          accessibilityLabel={`Delete ${reminder.title}`}
+          onPress={() => {
+            if (id !== undefined) onDelete(id);
+          }}>
+          <Icon as={Trash2} size={16} className="text-destructive" />
+        </Button>
+      </View>
+    </View>
   );
-};
+}
 
 export default function Tasks() {
   const router = useRouter();
-  const { colors, createThemedStyles } = useTheme();
   const insets = useSafeAreaInsets();
   const [userResponse, setUserResponse] = React.useState('');
   const [isRecording, setIsRecording] = React.useState(false);
@@ -476,20 +300,21 @@ export default function Tasks() {
     error: recurringError,
     clearError: clearRecurringError,
   } = useRecurringStore();
-  const [activeContent, setActiveContent] = React.useState<string>('home');
-  const [showDemo, setShowDemo] = React.useState(false);
-  const [demoCount, setDemoCount] = React.useState(0);
-  const [groupedTasks, setGroupedTasks] = React.useState<{ [key: string]: typeof tasks }>({});
+  const [groupedTasks, setGroupedTasks] = React.useState<{ [key: string]: TaskItem[] }>({});
   const [shouldRegroup, setShouldRegroup] = React.useState(true);
   const [editingTaskId, setEditingTaskId] = React.useState<number | null>(null);
-  const [keyboardOffset, setKeyboardOffset] = React.useState(0);
-  const [inputBarHeight, setInputBarHeight] = React.useState(0);
-  const [recurringSkipState, setRecurringSkipState] = React.useState<Record<number, { checked: boolean; originalNext: string }>>({});
+  const [editingTitle, setEditingTitle] = React.useState('');
+  const [editingRecurrence, setEditingRecurrence] = React.useState<RepeatValue>('none');
+  const [editingInterval, setEditingInterval] = React.useState('1');
+  const [newTaskRecurrence, setNewTaskRecurrence] = React.useState<RepeatValue>('none');
+  const [newTaskInterval, setNewTaskInterval] = React.useState('1');
+  const [recurringSkipState, setRecurringSkipState] = React.useState<
+    Record<number, { checked: boolean; originalNext: string }>
+  >({});
 
   React.useEffect(() => {
     refreshTasks();
     refreshReminders();
-    loadDemoCount();
   }, []);
 
   // Clear skip state for recurring reminders whose next occurrence has arrived
@@ -502,12 +327,10 @@ export default function Tasks() {
     Object.keys(updatedSkipState).forEach(idStr => {
       const id = parseInt(idStr);
       const reminder = recurringReminders.find(r => r.id === id);
-      
+
       if (reminder && updatedSkipState[id]?.checked) {
-        const nextOccurrence = DateTime.fromISO(reminder.next_occurrence)
-          
-          .startOf('day');
-        
+        const nextOccurrence = DateTime.fromISO(reminder.next_occurrence).startOf('day');
+
         // If the next occurrence is today or in the past, clear the skip state
         // This means the reminder is due again and should show as unchecked
         if (nextOccurrence <= today) {
@@ -525,7 +348,7 @@ export default function Tasks() {
   // Group and sort tasks when needed
   React.useEffect(() => {
     if (shouldRegroup) {
-      const grouped: { [key: string]: typeof tasks } = {};
+      const grouped: { [key: string]: TaskItem[] } = {};
       const today = DateTime.now().startOf('day');
 
       tasks.forEach(task => {
@@ -571,56 +394,6 @@ export default function Tasks() {
     }
   }, [tasks, shouldRegroup]);
 
-  const loadDemoCount = async () => {
-    try {
-      const count = await AsyncStorage.getItem('swipeDemoCount');
-      setDemoCount(count ? parseInt(count) : 0);
-    } catch (error) {
-      console.error('Error loading demo count:', error);
-    }
-  };
-
-  const incrementDemoCount = async () => {
-    try {
-      const newCount = demoCount + 1;
-      setDemoCount(newCount);
-      await AsyncStorage.setItem('swipeDemoCount', newCount.toString());
-    } catch (error) {
-      console.error('Error saving demo count:', error);
-    }
-  };
-
-  // Show demo to all users exactly 2 times
-  React.useEffect(() => {
-    if (tasks.length >= 1 && demoCount < 2 && !showDemo) {
-      const timer = setTimeout(() => {
-        setShowDemo(true);
-      }, 1500); // Wait 1.5 seconds before showing demo
-
-      return () => clearTimeout(timer);
-    }
-  }, [tasks.length, demoCount, showDemo]);
-
-  // Adjust input bar position with keyboard
-  React.useEffect(() => {
-    const showEvent = Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow';
-    const hideEvent = Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide';
-
-    const onShow = (e: any) => {
-      const height = e?.endCoordinates?.height || 0;
-      setKeyboardOffset(height);
-    };
-    const onHide = () => setKeyboardOffset(0);
-
-    const subShow = Keyboard.addListener(showEvent, onShow);
-    const subHide = Keyboard.addListener(hideEvent, onHide);
-
-    return () => {
-      subShow.remove();
-      subHide.remove();
-    };
-  }, []);
-
   const onRefresh = React.useCallback(async () => {
     setRefreshing(true);
     try {
@@ -635,24 +408,37 @@ export default function Tasks() {
   const handleSubmit = async () => {
     if (!userResponse.trim()) return; // Don't create task if no input
 
+    const recurrence = newTaskRecurrence === 'none' ? null : newTaskRecurrence;
+    const recurrenceInterval =
+      recurrence === 'every_n_days' ? parseInterval(newTaskInterval) : null;
+
     try {
-      // Try recurring first
-      const recurringData = parseRecurringInput(userResponse);
+      // An explicit repeat selection wins: create a recurring task instead of
+      // letting natural-language recurrence create a separate reminder.
+      const recurringData = recurrence ? null : parseRecurringInput(userResponse);
       if (recurringData) {
         const res = await addRecurring(recurringData);
         if (res.success) {
           await refreshReminders();
           setUserResponse('');
+          setNewTaskRecurrence('none');
+          setNewTaskInterval('1');
         }
       } else {
         // Parse the user input using the utility function
         const taskData = parseTaskInput(userResponse);
         // Save the task using the store method
-        const result = await addTask(taskData);
+        const result = await addTask({
+          ...taskData,
+          recurrence,
+          recurrence_interval: recurrenceInterval,
+        });
         if (result.success) {
           await refreshTasks();
           setShouldRegroup(true); // Trigger regrouping when new task is added
           setUserResponse('');
+          setNewTaskRecurrence('none');
+          setNewTaskInterval('1');
         }
       }
       // Error handling is done by the store and will be shown in UI
@@ -663,9 +449,17 @@ export default function Tasks() {
 
   const handleTaskToggle = async (id: number, currentStatus: 'todo' | 'done') => {
     try {
+      const task = tasks.find(item => item.id === id);
       const newStatus = currentStatus === 'done' ? 'todo' : 'done';
       await updateTask(id, { status: newStatus });
-      // Don't trigger regrouping on toggle - only on manual refresh
+
+      // Completing a recurring task creates its next occurrence in the
+      // database; refresh so the new occurrence shows up immediately.
+      if (newStatus === 'done' && task?.recurrence) {
+        await refreshTasks();
+        setShouldRegroup(true);
+      }
+      // Don't trigger regrouping on other toggles - only on manual refresh
     } catch (error) {
       console.error('Failed to update task:', error);
     }
@@ -680,7 +474,7 @@ export default function Tasks() {
     }
   };
 
-  const handleTaskUpdate = async (id: number, updates: any) => {
+  const handleTaskUpdate = async (id: number, updates: Partial<Omit<Task, 'id'>>) => {
     try {
       await updateTask(id, updates);
     } catch (error) {
@@ -688,526 +482,317 @@ export default function Tasks() {
     }
   };
 
-  const handleEditStart = (taskId: number) => {
-    setEditingTaskId(taskId);
+  const handleEditStart = (task: TaskItem) => {
+    if (task.id === undefined) return;
+    setEditingTaskId(task.id);
+    setEditingTitle(task.title);
+    setEditingRecurrence(task.recurrence ?? 'none');
+    setEditingInterval(String(task.recurrence_interval ?? 1));
   };
 
   const handleEditEnd = () => {
     setEditingTaskId(null);
+    setEditingTitle('');
+    setEditingRecurrence('none');
+    setEditingInterval('1');
   };
 
-  const styles = createThemedStyles(colors => ({
-    safeArea: {
-      flex: 1,
-      backgroundColor: colors.background,
-      paddingTop: getResponsiveHeight(28),
-    },
-    container: {
-      flex: 1,
-      padding: getResponsiveSize(24),
-    },
-    noTasksContainer: {
-      flex: 1,
-      gap: getResponsiveSize(12),
-    },
-    noTasksText: {
-      fontSize: getResponsiveSize(18),
-      fontFamily: 'MonaSans-Regular',
-      color: colors.text,
-      marginBottom: getResponsiveSize(4),
-    },
-    suggestionText: {
-      fontSize: getResponsiveSize(16),
-      fontFamily: 'Roboto-Regular',
-      color: colors.text,
-    },
-    header: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      paddingHorizontal: getResponsiveSize(24),
-      paddingTop: getResponsiveHeight(20),
-      paddingBottom: getResponsiveSize(10),
-      borderBottomWidth: 1,
-      borderBottomColor: colors.border,
-    },
-    backButton: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'flex-start',
-      gap: getResponsiveSize(12),
-    },
-    backText: {
-      fontSize: getResponsiveSize(24),
-      fontFamily: 'MonaSans-Medium',
-      color: colors.text,
-      marginBottom: getResponsiveSize(3),
-    },
-    historyButton: {
-      padding: getResponsiveSize(8),
-      borderRadius: getResponsiveSize(8),
-    },
-    title: {
-      fontSize: getResponsiveSize(32),
-      fontFamily: 'MonaSans-Bold',
-      color: colors.text,
-    },
-    taskList: {
-      flex: 1,
-      paddingRight: getResponsiveSize(8),
-    },
-    taskListContent: {
-      paddingBottom: getResponsiveSize(84),
-    },
-    taskItem: {
-      flexDirection: 'row',
-      alignItems: 'flex-start',
-      paddingVertical: getResponsiveSize(12),
-      borderBottomWidth: 1,
-      borderBottomColor: colors.border,
-      gap: getResponsiveSize(12),
-      marginBottom: getResponsiveSize(12),
-    },
-    taskCheckbox: {
-      width: getResponsiveSize(28),
-      height: getResponsiveSize(28),
-      borderRadius: getResponsiveSize(4),
-      borderWidth: 1,
-      borderColor: colors.text,
-      marginTop: getResponsiveSize(4),
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
-    taskCheckboxChecked: {
-      backgroundColor: colors.text,
-    },
-    taskContent: {
-      flex: 1,
-    },
-    taskText: {
-      fontSize: getResponsiveSize(20),
-      fontFamily: 'MonaSans-Regular',
-      color: colors.text,
-      marginBottom: getResponsiveSize(4),
-    },
-    taskTextCompleted: {
-      textDecorationLine: 'line-through',
-      color: colors.textSecondary,
-    },
-    taskDate: {
-      fontSize: getResponsiveSize(14),
-      fontFamily: 'MonaSans-Regular',
-      color: colors.textSecondary,
-    },
-    inputContainer: {
-      paddingHorizontal: getResponsiveSize(24),
-      marginBottom: getResponsiveSize(24),
-    },
-    sectionHeader: {
-      fontSize: getResponsiveSize(16),
-      fontFamily: 'MonaSans-Medium',
-      color: colors.textSecondary,
-      marginTop: getResponsiveSize(24),
-      marginBottom: getResponsiveSize(12),
-      textTransform: 'uppercase',
-      letterSpacing: 0.5,
-    },
-    firstSectionHeader: {
-      marginTop: 0,
-    },
-    swipeContainer: {
-      position: 'relative',
-      marginBottom: getResponsiveSize(12),
-    },
-    deleteBackground: {
-      position: 'absolute',
-      left: 0,
-      top: 0,
-      bottom: 0,
-      backgroundColor: colors.divider,
-      justifyContent: 'center',
-      alignItems: 'center',
-      width: '100%',
-    },
-    deleteButtonTouchable: {
-      flex: 1,
-      justifyContent: 'center',
-      alignItems: 'flex-start',
-      width: '100%',
-      paddingLeft: getResponsiveSize(24),
-    },
-    emptyStateCard: {
-      backgroundColor: colors.card,
-      padding: getResponsiveSize(20),
-      borderWidth: 1,
-      borderColor: colors.border,
-      borderRadius: getResponsiveSize(12),
-    },
-    errorContainer: {
-      backgroundColor: colors.error,
-      padding: getResponsiveSize(16),
-      marginBottom: getResponsiveSize(16),
-      borderRadius: getResponsiveSize(8),
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-    },
-    errorText: {
-      color: 'white',
-      fontSize: getResponsiveSize(14),
-      fontFamily: 'MonaSans-Regular',
-      flex: 1,
-      marginRight: getResponsiveSize(12),
-    },
-    errorButton: {
-      backgroundColor: 'rgba(255, 255, 255, 0.2)',
-      paddingHorizontal: getResponsiveSize(12),
-      paddingVertical: getResponsiveSize(8),
-      borderRadius: getResponsiveSize(6),
-    },
-    errorButtonText: {
-      color: 'white',
-      fontSize: getResponsiveSize(12),
-      fontFamily: 'MonaSans-Medium',
-    },
-    recurringItem: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      paddingVertical: getResponsiveSize(12),
-      borderBottomWidth: 1,
-      borderBottomColor: colors.border,
-      gap: getResponsiveSize(12),
-    },
-    recurringContent: {
-      flex: 1,
-    },
-    recurringTitle: {
-      fontSize: getResponsiveSize(20),
-      fontFamily: 'MonaSans-Regular',
-      color: colors.text,
-      marginBottom: getResponsiveSize(4),
-    },
-    recurringDate: {
-      fontSize: getResponsiveSize(14),
-      fontFamily: 'MonaSans-Regular',
-      color: colors.textSecondary,
-    },
-    recurringActions: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: getResponsiveSize(12),
-    },
-    skipCheckbox: {
-      width: getResponsiveSize(28),
-      height: getResponsiveSize(28),
-      borderRadius: getResponsiveSize(4),
-      borderWidth: 1,
-      borderColor: colors.text,
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
-    emptyStateTitle: {
-      fontSize: getResponsiveSize(20),
-      fontFamily: 'MonaSans-Medium',
-      color: colors.text,
-      marginBottom: getResponsiveSize(24),
-      textAlign: 'left',
-      borderBottomWidth: 1,
-      borderBottomColor: colors.border,
-      paddingBottom: getResponsiveSize(12),
-    },
-    emptyStateSubtitle: {
-      fontSize: getResponsiveSize(16),
-      fontFamily: 'Roboto-Regular',
-      color: colors.textSecondary,
-      marginBottom: getResponsiveSize(20),
-      textAlign: 'center',
-      lineHeight: getResponsiveSize(22),
-    },
-    examplesContainer: {
-      gap: getResponsiveSize(16),
-      marginBottom: getResponsiveSize(20),
-    },
-    exampleItem: {
-      gap: getResponsiveSize(4),
-    },
-    exampleText: {
-      fontSize: getResponsiveSize(16),
-      fontFamily: 'MonaSans-Regular',
-      color: colors.text,
-      fontStyle: 'italic',
-    },
-    exampleDescription: {
-      fontSize: getResponsiveSize(14),
-      fontFamily: 'Roboto-Regular',
-      color: colors.textTertiary,
-    },
-    emptyStateFooter: {
-      fontSize: getResponsiveSize(16),
-      fontFamily: 'MonaSans-Regular',
-      color: colors.textSecondary,
-      textAlign: 'center',
-    },
-    inputBarContainer: {
-      position: 'absolute',
-      left: 0,
-      right: 0,
-      bottom: 0,
-      paddingHorizontal: getResponsiveSize(24),
-      paddingTop: getResponsiveSize(8),
-      marginBottom: getResponsiveSize(16),
-      backgroundColor: colors.background,
-    },
-  }));
+  const handleSaveEdit = async () => {
+    const id = editingTaskId;
+    if (id === null) return;
 
-  const handleOutsidePress = () => {
-    if (editingTaskId !== null) {
-      // Dismiss keyboard which will trigger save via keyboard listener
-      Keyboard.dismiss();
+    const nextTitle = editingTitle.trim();
+    const currentTitle = tasks.find(task => task.id === id)?.title;
+    const recurrence = editingRecurrence === 'none' ? null : editingRecurrence;
+    const updates: Partial<Omit<Task, 'id'>> = {
+      recurrence,
+      recurrence_interval:
+        recurrence === 'every_n_days' ? parseInterval(editingInterval) : null,
+    };
+
+    if (nextTitle && nextTitle !== currentTitle) {
+      updates.title = nextTitle;
     }
+
+    await handleTaskUpdate(id, updates);
+    handleEditEnd();
   };
+
+  // Build a map of section keys to their actual dates for proper sorting
+  const today = DateTime.now().startOf('day');
+  const sectionDates: { [key: string]: DateTime | null } = {};
+
+  Object.keys(groupedTasks).forEach(sectionKey => {
+    if (sectionKey === 'Overdue') {
+      sectionDates[sectionKey] = today.minus({ days: 1000 }); // Will be sorted first
+    } else if (sectionKey === 'Today') {
+      sectionDates[sectionKey] = today;
+    } else if (sectionKey === 'Tomorrow') {
+      sectionDates[sectionKey] = today.plus({ days: 1 });
+    } else if (sectionKey === 'No Date') {
+      sectionDates[sectionKey] = null; // Will be sorted last
+    } else {
+      // For day names and specific dates, find the actual date from the first task in that group
+      const firstTask = groupedTasks[sectionKey]?.[0];
+      if (firstTask) {
+        const taskDateStr = firstTask.due_date || firstTask.reminder_date;
+        sectionDates[sectionKey] = taskDateStr
+          ? DateTime.fromISO(taskDateStr).startOf('day')
+          : null;
+      }
+    }
+  });
+
+  const sortedSections = Object.keys(groupedTasks).sort((a, b) => {
+    const dateA = sectionDates[a];
+    const dateB = sectionDates[b];
+
+    // No Date sections go to the end
+    if (!dateA && !dateB) return 0;
+    if (!dateA) return 1;
+    if (!dateB) return -1;
+
+    // Sort by actual date
+    return dateA.toMillis() - dateB.toMillis();
+  });
+
+  const hasNoItems = tasks.length === 0 && recurringReminders.length === 0;
 
   return (
-    <GestureHandlerRootView style={{ flex: 1 }}>
-      <TouchableWithoutFeedback onPress={handleOutsidePress} disabled={editingTaskId === null}>
-        <SafeAreaView style={styles.safeArea}>
-          <StatusBar barStyle={colors.statusBarStyle} />
-          <View style={styles.header}>
-            <TouchableOpacity onPress={() => router.push('/')} style={styles.backButton}>
-              <Ionicons name="arrow-back" size={getResponsiveSize(28)} color={colors.text} />
-              <Text style={styles.backText}>Tasks</Text>
-            </TouchableOpacity>
-            <TouchableOpacity
-              onPress={() => router.push('/task-history')}
-              style={styles.historyButton}>
-              <Ionicons name="analytics-outline" size={getResponsiveSize(24)} color={colors.text} />
-            </TouchableOpacity>
-          </View>
-          {activeContent === 'home' && (
-            <View style={styles.container}>
-              {error && (
-                <View style={styles.errorContainer}>
-                  <Text style={styles.errorText}>{error}</Text>
-                  <TouchableOpacity style={styles.errorButton} onPress={() => clearError()}>
-                    <Text style={styles.errorButtonText}>Dismiss</Text>
-                  </TouchableOpacity>
+    <Screen>
+      <ScreenHeader
+        title="Tasks"
+        left={
+          <IconButton
+            icon={ArrowLeft}
+            label="Back"
+            onPress={() => router.push('/')}
+          />
+        }
+        right={
+          <IconButton
+            icon={BarChart3}
+            label="Task history"
+            onPress={() => router.push('/task-history')}
+          />
+        }
+      />
+
+      <KeyboardAvoidingView
+        className="flex-1"
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+        <View className="flex-1 px-5">
+          {error || recurringError ? (
+            <View className="gap-2 pt-2">
+              {error ? (
+                <View className="flex-row items-center justify-between gap-3 rounded-2xl border border-destructive/30 bg-destructive/10 px-4 py-3">
+                  <Text className="flex-1 text-sm text-destructive">{error}</Text>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="rounded-full border-destructive/30"
+                    onPress={() => clearError()}>
+                    <Text className="text-destructive">Dismiss</Text>
+                  </Button>
                 </View>
-              )}
-              {recurringError && (
-                <View style={styles.errorContainer}>
-                  <Text style={styles.errorText}>{recurringError}</Text>
-                  <TouchableOpacity style={styles.errorButton} onPress={() => clearRecurringError()}>
-                    <Text style={styles.errorButtonText}>Dismiss</Text>
-                  </TouchableOpacity>
+              ) : null}
+              {recurringError ? (
+                <View className="flex-row items-center justify-between gap-3 rounded-2xl border border-destructive/30 bg-destructive/10 px-4 py-3">
+                  <Text className="flex-1 text-sm text-destructive">{recurringError}</Text>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="rounded-full border-destructive/30"
+                    onPress={() => clearRecurringError()}>
+                    <Text className="text-destructive">Dismiss</Text>
+                  </Button>
                 </View>
-              )}
-              {(tasks.length === 0) && (recurringReminders.length === 0) && (
-                <View style={styles.noTasksContainer}>
-                  <View style={styles.emptyStateCard}>
-                    <Text style={styles.emptyStateTitle}>Lumi can understand natural language</Text>
+              ) : null}
+            </View>
+          ) : null}
 
-                    <View style={styles.examplesContainer}>
-                      <View style={styles.exampleItem}>
-                        <Text style={styles.exampleText}>"call mom at 7pm"</Text>
-                        <Text style={styles.exampleDescription}>Set a specific time</Text>
-                      </View>
+          <ScrollView
+            className="flex-1"
+            showsVerticalScrollIndicator={false}
+            keyboardShouldPersistTaps="handled"
+            keyboardDismissMode="interactive"
+            contentContainerStyle={{ paddingBottom: 16 }}
+            refreshControl={
+              <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor="#71717a" />
+            }>
+            {hasNoItems ? (
+              <Card className="mt-2 rounded-2xl">
+                <CardContent className="gap-5 p-5">
+                  <Text className="text-lg font-semibold">
+                    Lumi can understand natural language
+                  </Text>
 
-                      <View style={styles.exampleItem}>
-                        <Text style={styles.exampleText}>"gym session tomorrow"</Text>
-                        <Text style={styles.exampleDescription}>Schedule for tomorrow</Text>
+                  <View className="gap-4">
+                    {TASK_EXAMPLES.map(item => (
+                      <View key={item.example} className="gap-0.5">
+                        <Text className="text-sm italic text-foreground">{item.example}</Text>
+                        <Text className="text-xs text-muted-foreground">{item.description}</Text>
                       </View>
-
-                      <View style={styles.exampleItem}>
-                        <Text style={styles.exampleText}>"doctor appointment friday at 2pm"</Text>
-                        <Text style={styles.exampleDescription}>Set day and time</Text>
-                      </View>
-
-                      <View style={styles.exampleItem}>
-                        <Text style={styles.exampleText}>"buy groceries"</Text>
-                        <Text style={styles.exampleDescription}>No time needed</Text>
-                      </View>
-                    </View>
+                    ))}
                   </View>
+                </CardContent>
+              </Card>
+            ) : null}
+
+            {sortedSections.map((sectionKey, sectionIndex) => {
+              const sectionTasks = groupedTasks[sectionKey] ?? [];
+              if (sectionTasks.length === 0) return null;
+
+              return (
+                <View key={sectionKey} className={sectionIndex === 0 ? 'mt-1' : undefined}>
+                  <SectionHeader title={sectionKey} count={sectionTasks.length} />
+                  <Card className="gap-0 rounded-2xl py-0">
+                    <CardContent className="p-0">
+                      {sectionTasks.map((cachedTask, index) => {
+                        // Get current task data from store for real-time status updates
+                        const currentTask =
+                          tasks.find(task => task.id === cachedTask.id) || cachedTask;
+
+                        return (
+                          <React.Fragment key={`${cachedTask.id}-${sectionKey}-${index}`}>
+                            {index > 0 ? <Separator /> : null}
+                            <TaskRow
+                              task={currentTask}
+                              onToggle={handleTaskToggle}
+                              onEdit={handleEditStart}
+                              onDelete={handleTaskDelete}
+                            />
+                          </React.Fragment>
+                        );
+                      })}
+                    </CardContent>
+                  </Card>
                 </View>
-              )}
-               <ScrollView
-                style={styles.taskList}
-                showsVerticalScrollIndicator={false}
-                keyboardShouldPersistTaps="handled"
-                keyboardDismissMode="interactive"
-                 contentContainerStyle={[
-                   styles.taskListContent,
-                   { paddingBottom: inputBarHeight + insets.bottom },
-                 ]}
-                refreshControl={
-                  <RefreshControl
-                    refreshing={refreshing}
-                    onRefresh={onRefresh}
-                    tintColor={colors.text}
-                  />
-                }>
-                {(() => {
-                  // Use the grouped tasks from state
-                  const today = DateTime.now().startOf('day');
+              );
+            })}
 
-                  // Create a map of section keys to their actual dates for proper sorting
-                  const sectionDates: { [key: string]: DateTime | null } = {};
+            {recurringReminders.length > 0 ? (
+              <View className={tasks.length === 0 ? 'mt-1' : undefined}>
+                <SectionHeader title="Recurring" count={recurringReminders.length} />
+                <Card className="gap-0 rounded-2xl py-0">
+                  <CardContent className="p-0">
+                    {recurringReminders.map((reminder, index) => {
+                      const id = reminder.id;
+                      if (id === undefined) return null;
 
-                  Object.keys(groupedTasks).forEach(sectionKey => {
-                    if (sectionKey === 'Overdue') {
-                      sectionDates[sectionKey] = today.minus({ days: 1000 }); // Will be sorted first
-                    } else if (sectionKey === 'Today') {
-                      sectionDates[sectionKey] = today;
-                    } else if (sectionKey === 'Tomorrow') {
-                      sectionDates[sectionKey] = today.plus({ days: 1 });
-                    } else if (sectionKey === 'No Date') {
-                      sectionDates[sectionKey] = null; // Will be sorted last
-                    } else {
-                      // For day names and specific dates, find the actual date from the first task in that group
-                      const firstTask = groupedTasks[sectionKey]?.[0];
-                      if (firstTask) {
-                        const taskDateStr = firstTask.due_date || firstTask.reminder_date;
-                        if (taskDateStr) {
-                          sectionDates[sectionKey] = DateTime.fromISO(taskDateStr)
-                            
-                            .startOf('day');
-                        } else {
-                          sectionDates[sectionKey] = null;
-                        }
-                      }
-                    }
-                  });
-
-                  const sortedSections = Object.keys(groupedTasks).sort((a, b) => {
-                    const dateA = sectionDates[a];
-                    const dateB = sectionDates[b];
-
-                    // No Date sections go to the end
-                    if (!dateA && !dateB) return 0;
-                    if (!dateA) return 1;
-                    if (!dateB) return -1;
-
-                    // Sort by actual date
-                    return dateA.toMillis() - dateB.toMillis();
-                  });
-
-                  const sections = sortedSections.map((sectionKey, sectionIndex) => (
-                    <View key={sectionKey}>
-                      {groupedTasks[sectionKey].length > 0 && (
-                        <>
-                          <Text
-                            style={[
-                              styles.sectionHeader,
-                              sectionIndex === 0 && styles.firstSectionHeader,
-                            ]}>
-                            {sectionKey}
-                          </Text>
-                          {groupedTasks[sectionKey].map((cachedTask, index) => {
-                            // Get current task data from store for real-time status updates
-                            const currentTask =
-                              tasks.find(t => t.id === cachedTask.id) || cachedTask;
-                            return (
-                              <SwipeableTaskItem
-                                key={`${cachedTask.id}-${sectionKey}-${index}`}
-                                task={currentTask}
-                                onToggle={handleTaskToggle}
-                                onDelete={handleTaskDelete}
-                                onUpdate={handleTaskUpdate}
-                                isEditing={editingTaskId === currentTask.id}
-                                onEditStart={handleEditStart}
-                                onEditEnd={handleEditEnd}
-                                isDemo={showDemo && sectionIndex === 0 && index === 0}
-                                onDemoComplete={() => {
-                                  setShowDemo(false);
-                                  incrementDemoCount();
-                                }}
-                              />
-                            );
-                          })}
-                        </>
-                      )}
-                    </View>
-                  ));
-
-                  // Append Recurring section at the bottom
-                  if (recurringReminders.length > 0) {
-                    sections.push(
-                      <View key="recurring-section" style={tasks.length === 0 ? styles.taskList : null}>
-                        <Text style={[styles.sectionHeader, tasks.length === 0 ? styles.firstSectionHeader : null]}>Recurring</Text>
-                        {recurringReminders.map(rem => (
-                          <RecurringSwipeableItem
-                            key={rem.id}
-                            reminder={rem}
-                            checked={!!(rem.id !== undefined && recurringSkipState[rem.id!]?.checked)}
-                            onToggle={async id => {
-                              if (id === undefined) return;
-                              const current = recurringSkipState[id];
+                      return (
+                        <React.Fragment key={id}>
+                          {index > 0 ? <Separator /> : null}
+                          <RecurringRow
+                            reminder={reminder}
+                            checked={!!recurringSkipState[id]?.checked}
+                            onToggle={async reminderId => {
+                              const current = recurringSkipState[reminderId];
                               if (!current || !current.checked) {
                                 // First time check: record original and skip once
-                                const originalNext = rem.next_occurrence;
+                                const originalNext = reminder.next_occurrence;
                                 setRecurringSkipState(prev => ({
                                   ...prev,
-                                  [id]: { checked: true, originalNext },
+                                  [reminderId]: { checked: true, originalNext },
                                 }));
-                                await skipNext(id);
+                                await skipNext(reminderId);
                                 await refreshReminders();
                               } else {
                                 // Uncheck: revert to original next occurrence
                                 const originalNext = current.originalNext;
-                                await updateRecurring(id, { next_occurrence: originalNext });
+                                await updateRecurring(reminderId, {
+                                  next_occurrence: originalNext,
+                                });
                                 await refreshReminders();
                                 setRecurringSkipState(prev => {
                                   const copy = { ...prev };
-                                  delete copy[id];
+                                  delete copy[reminderId];
                                   return copy;
                                 });
                               }
                             }}
-                            onDelete={async id => {
-                              await deleteRecurring(id);
+                            onDelete={async reminderId => {
+                              await deleteRecurring(reminderId);
                               await refreshReminders();
                               setRecurringSkipState(prev => {
                                 const copy = { ...prev };
-                                delete copy[id];
+                                delete copy[reminderId];
                                 return copy;
                               });
                             }}
                           />
-                        ))}
-                      </View>
-                    );
-                  }
+                        </React.Fragment>
+                      );
+                    })}
+                  </CardContent>
+                </Card>
+              </View>
+            ) : null}
+          </ScrollView>
 
-                  return sections;
-                })()}
-               </ScrollView>
-
-              {/* Only show InputContainer when not editing any task */}
-               {editingTaskId === null && (
-                 <View
-                   onLayout={(e) => setInputBarHeight(e.nativeEvent.layout.height)}
-                   style={[
-                     styles.inputBarContainer,
-                     { paddingBottom: insets.bottom, bottom: keyboardOffset },
-                   ]}
-                 >
-                   <InputContainer
-                     userResponse={userResponse}
-                     setUserResponse={setUserResponse}
-                     handleSubmit={handleSubmit}
-                     isRecording={isRecording}
-                     setIsRecording={setIsRecording}
-                     onlyRecording={false}
-                     placeholder="Call mom at 9pm"
-                     containerStyle={{ marginBottom: 0 }}
-                   />
-                 </View>
-               )}
+          {/* Only show InputContainer when not editing any task */}
+          {editingTaskId === null ? (
+            <View
+              className="gap-2 pt-2"
+              style={{ paddingBottom: Math.max(insets.bottom, 12) }}>
+              <RecurrenceSelector
+                value={newTaskRecurrence}
+                onChange={setNewTaskRecurrence}
+                interval={newTaskInterval}
+                onIntervalChange={setNewTaskInterval}
+              />
+              <InputContainer
+                userResponse={userResponse}
+                setUserResponse={setUserResponse}
+                handleSubmit={handleSubmit}
+                isRecording={isRecording}
+                setIsRecording={setIsRecording}
+                onlyRecording={false}
+                placeholder="Call mom at 9pm"
+                containerStyle={{ marginBottom: 0 }}
+              />
             </View>
-          )}
-        </SafeAreaView>
-      </TouchableWithoutFeedback>
-    </GestureHandlerRootView>
+          ) : null}
+        </View>
+      </KeyboardAvoidingView>
+
+      <Dialog
+        open={editingTaskId !== null}
+        onOpenChange={open => {
+          if (!open) handleEditEnd();
+        }}>
+        <DialogContent className="rounded-2xl">
+          <DialogHeader>
+            <DialogTitle>Edit task</DialogTitle>
+            <DialogDescription>Update the task title and repeat schedule.</DialogDescription>
+          </DialogHeader>
+
+          <Input
+            value={editingTitle}
+            onChangeText={setEditingTitle}
+            placeholder="Task title"
+            autoFocus
+            returnKeyType="done"
+            onSubmitEditing={handleSaveEdit}
+          />
+
+          <RecurrenceSelector
+            value={editingRecurrence}
+            onChange={setEditingRecurrence}
+            interval={editingInterval}
+            onIntervalChange={setEditingInterval}
+          />
+
+          <DialogFooter>
+            <Button variant="outline" onPress={handleEditEnd}>
+              <Text>Cancel</Text>
+            </Button>
+            <Button onPress={handleSaveEdit} className="rounded-full">
+              <Text>Save</Text>
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </Screen>
   );
 }

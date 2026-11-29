@@ -1,23 +1,29 @@
 import React from 'react';
-import {
-  View,
-  Text,
-  TouchableOpacity,
-  SafeAreaView,
-  StatusBar,
-  ScrollView,
-  Pressable,
-  Modal,
-  GestureResponderEvent,
-} from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
 import { useRouter } from 'expo-router';
-import { Ionicons } from '@expo/vector-icons';
 import { DateTime } from 'luxon';
+import type { LucideIcon } from 'lucide-react-native';
+import {
+  ArrowLeft,
+  ArrowRight,
+  BookOpen,
+  Circle,
+  CircleAlert,
+  Moon,
+  RefreshCw,
+  Sparkles,
+  Sun,
+} from '@/lib/icons';
 import { useReflectionStore } from './store/reflectionStore';
-import { getResponsiveSize, getResponsiveHeight } from '../utils/responsive';
-import { useTheme } from '@/hooks/useTheme';
 import type { Reflection } from '@/utils/database';
 import Animated, { FadeInDown, ZoomIn } from 'react-native-reanimated';
+import { Screen, ScreenHeader, EmptyState, SectionTitle } from '@/components/app/screen';
+import { IconButton } from '@/components/app/icon-button';
+import { Card } from '@/components/ui/card';
+import { Text } from '@/components/ui/text';
+import { Button } from '@/components/ui/button';
+import { Icon } from '@/components/ui/icon';
+import { Dialog, DialogContent } from '@/components/ui/dialog';
 
 type MoodKey = 'bright' | 'calm' | 'reflective' | 'heavy' | 'neutral';
 type EnergyLevel = 'low' | 'medium' | 'high';
@@ -118,37 +124,37 @@ const THEME_LABELS: Record<string, string> = {
 
 const MOOD_META: Record<
   MoodKey,
-  { label: string; color: string; description: string; icon: keyof typeof Ionicons.glyphMap }
+  { label: string; color: string; description: string; icon: LucideIcon }
 > = {
   bright: {
     label: 'Bright Sparks',
     color: '#FFC857',
     description: 'uplifts & gratitude',
-    icon: 'sunny',
+    icon: Sun,
   },
   calm: {
     label: 'Calm Waters',
     color: '#7FD1B9',
     description: 'slow + grounded days',
-    icon: 'leaf',
+    icon: Moon,
   },
   reflective: {
     label: 'Deep Dive',
     color: '#A68DD8',
     description: 'thoughtful check-ins',
-    icon: 'compass',
+    icon: BookOpen,
   },
   heavy: {
     label: 'Heavy Skies',
     color: '#FF7F87',
     description: 'stormy feels + venting',
-    icon: 'cloudy',
+    icon: CircleAlert,
   },
   neutral: {
     label: 'Everyday Notes',
     color: '#9FA4C4',
     description: 'observations + logs',
-    icon: 'ellipse',
+    icon: Circle,
   },
 };
 
@@ -170,7 +176,7 @@ interface MonthSummary {
   month: string;
   entries: EnhancedReflection[];
   total: number;
-  topMood: { key: MoodKey; label: string; color: string };
+  topMood: { key: MoodKey; label: string; color: string; icon: LucideIcon };
   moodBreakdown: { key: MoodKey; count: number }[];
 }
 
@@ -349,7 +355,6 @@ const computeStats = (entries: EnhancedReflection[]) => {
 
 export default function ReflectionWall() {
   const router = useRouter();
-  const { colors, createThemedStyles } = useTheme();
   const { reflections, refreshReflections } = useReflectionStore();
   const [capsule, setCapsule] = React.useState<EnhancedReflection | null>(null);
   const [openBook, setOpenBook] = React.useState<{
@@ -398,320 +403,13 @@ export default function ReflectionWall() {
     });
   }, [groupedEntries]);
 
-  const heroMood: { key: MoodKey } & {
+  const heroMood: {
+    key: MoodKey;
     label: string;
     color: string;
     description: string;
-    icon: keyof typeof Ionicons.glyphMap;
+    icon: LucideIcon;
   } = stats.dominantMood ?? { key: 'neutral', ...MOOD_META.neutral };
-
-  const styles = createThemedStyles(theme => ({
-    safeArea: {
-      flex: 1,
-      backgroundColor: colors.background,
-      paddingTop: getResponsiveHeight(24),
-    },
-    headerRow: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      paddingHorizontal: getResponsiveSize(24),
-      paddingTop: getResponsiveHeight(20),
-      paddingBottom: getResponsiveSize(10),
-      borderBottomWidth: 1,
-      borderBottomColor: colors.border,
-    },
-    backButton: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: getResponsiveSize(12),
-    },
-    headerActions: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: getResponsiveSize(8),
-    },
-    iconButton: {
-      padding: getResponsiveSize(8),
-      borderRadius: getResponsiveSize(12),
-    },
-    heroCard: {
-      marginHorizontal: getResponsiveSize(24),
-      marginVertical: getResponsiveSize(16),
-      padding: getResponsiveSize(20),
-      borderRadius: getResponsiveSize(18),
-      backgroundColor: colors.card,
-      borderWidth: 1,
-      borderColor: colors.border,
-    },
-    heroMoodRow: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-    },
-    heroEyebrow: {
-      fontFamily: 'MonaSans-Medium',
-      fontSize: getResponsiveSize(13),
-      color: colors.textSecondary,
-      textTransform: 'uppercase',
-      letterSpacing: 1,
-    },
-    heroTitle: {
-      fontFamily: 'MonaSans-Bold',
-      fontSize: getResponsiveSize(28),
-      marginTop: getResponsiveSize(6),
-      marginBottom: getResponsiveSize(4),
-      color: colors.text,
-    },
-    heroSubtitle: {
-      fontFamily: 'MonaSans-Regular',
-      fontSize: getResponsiveSize(14),
-      color: colors.textSecondary,
-      marginBottom: getResponsiveSize(16),
-    },
-    heroMoodBadge: {
-      paddingHorizontal: getResponsiveSize(10),
-      paddingVertical: getResponsiveSize(4),
-      borderRadius: getResponsiveSize(999),
-    },
-    heroMoodBadgeText: {
-      fontFamily: 'MonaSans-Medium',
-      fontSize: getResponsiveSize(12),
-      color: colors.background,
-    },
-    heroStatsRow: {
-      flexDirection: 'row',
-      justifyContent: 'space-between',
-      marginTop: getResponsiveSize(12),
-    },
-    heroStatBlock: {
-      flex: 1,
-      paddingRight: getResponsiveSize(12),
-    },
-    statValue: {
-      fontFamily: 'MonaSans-Bold',
-      fontSize: getResponsiveSize(20),
-      color: colors.text,
-    },
-    statLabel: {
-      fontFamily: 'MonaSans-Regular',
-      fontSize: getResponsiveSize(12),
-      color: colors.textSecondary,
-      marginTop: getResponsiveSize(4),
-    },
-    moodBarTrack: {
-      flexDirection: 'row',
-      overflow: 'hidden',
-      borderRadius: getResponsiveSize(999),
-      height: getResponsiveSize(10),
-      borderWidth: 1,
-      borderColor: colors.border,
-      backgroundColor: colors.background,
-      marginTop: getResponsiveSize(14),
-    },
-    sectionHeading: {
-      fontFamily: 'MonaSans-Medium',
-      fontSize: getResponsiveSize(16),
-      color: colors.text,
-      marginHorizontal: getResponsiveSize(24),
-      marginTop: getResponsiveSize(12),
-      marginBottom: getResponsiveSize(6),
-    },
-    shelfGrid: {
-      flexDirection: 'row',
-      flexWrap: 'wrap',
-      justifyContent: 'space-between',
-      paddingHorizontal: getResponsiveSize(24),
-      paddingVertical: getResponsiveSize(8),
-    },
-    bookCard: {
-      width: '48%',
-      marginBottom: getResponsiveSize(18),
-      borderRadius: getResponsiveSize(18),
-      borderWidth: 1,
-      borderColor: colors.border,
-      backgroundColor: colors.card,
-      padding: getResponsiveSize(16),
-    },
-    bookMonth: {
-      fontFamily: 'MonaSans-SemiBold',
-      fontSize: getResponsiveSize(16),
-      color: colors.text,
-      marginBottom: getResponsiveSize(4),
-    },
-    bookMood: {
-      fontFamily: 'MonaSans-Medium',
-      fontSize: getResponsiveSize(14),
-      marginBottom: getResponsiveSize(4),
-    },
-    bookMoodBar: {
-      flexDirection: 'row',
-      height: getResponsiveSize(10),
-      borderRadius: getResponsiveSize(999),
-      overflow: 'hidden',
-      borderWidth: 1,
-      borderColor: colors.border,
-      backgroundColor: colors.background,
-      marginTop: getResponsiveSize(10),
-    },
-    tagRow: {
-      flexDirection: 'row',
-      flexWrap: 'wrap',
-      gap: getResponsiveSize(8),
-    },
-    tagPill: {
-      paddingHorizontal: getResponsiveSize(10),
-      paddingVertical: getResponsiveSize(4),
-      borderRadius: getResponsiveSize(999),
-      backgroundColor: colors.background,
-      borderWidth: 1,
-      borderColor: colors.border,
-    },
-    tagText: {
-      fontFamily: 'MonaSans-Medium',
-      fontSize: getResponsiveSize(12),
-      color: colors.textSecondary,
-    },
-    emptyContainer: {
-      flex: 1,
-      justifyContent: 'center',
-      alignItems: 'center',
-      paddingHorizontal: getResponsiveSize(32),
-    },
-    emptyText: {
-      fontFamily: 'MonaSans-Regular',
-      fontSize: getResponsiveSize(16),
-      color: colors.textSecondary,
-      textAlign: 'center',
-    },
-    capsuleOverlay: {
-      flex: 1,
-      backgroundColor: 'rgba(0,0,0,0.45)',
-      justifyContent: 'center',
-      alignItems: 'center',
-      padding: getResponsiveSize(24),
-    },
-    capsuleCard: {
-      width: '100%',
-      borderRadius: getResponsiveSize(24),
-      padding: getResponsiveSize(20),
-      backgroundColor: colors.card,
-      borderWidth: 1,
-      borderColor: colors.border,
-    },
-    capsuleMood: {
-      fontFamily: 'MonaSans-Medium',
-      fontSize: getResponsiveSize(13),
-      color: colors.textSecondary,
-      textTransform: 'uppercase',
-      letterSpacing: 1,
-      marginBottom: getResponsiveSize(6),
-    },
-    capsuleTitle: {
-      fontFamily: 'MonaSans-Bold',
-      fontSize: getResponsiveSize(22),
-      color: colors.text,
-      marginBottom: getResponsiveSize(10),
-    },
-    capsuleBody: {
-      fontFamily: 'MonaSans-Regular',
-      fontSize: getResponsiveSize(15),
-      color: colors.text,
-      lineHeight: getResponsiveSize(24),
-      marginBottom: getResponsiveSize(14),
-    },
-    capsuleClose: {
-      alignSelf: 'flex-end',
-      paddingHorizontal: getResponsiveSize(14),
-      paddingVertical: getResponsiveSize(8),
-      borderRadius: getResponsiveSize(999),
-      borderWidth: 1,
-      borderColor: colors.border,
-    },
-    capsuleCloseText: {
-      fontFamily: 'MonaSans-Medium',
-      color: colors.text,
-    },
-    bookOverlay: {
-      flex: 1,
-      backgroundColor: 'rgba(0,0,0,0.45)',
-      justifyContent: 'center',
-      alignItems: 'center',
-      padding: getResponsiveSize(24),
-    },
-    bookReaderCard: {
-      width: '100%',
-      borderRadius: getResponsiveSize(24),
-      padding: getResponsiveSize(20),
-      backgroundColor: colors.card,
-      borderWidth: 1,
-      borderColor: colors.border,
-      gap: getResponsiveSize(16),
-    },
-    bookReaderHeader: {
-      flexDirection: 'row',
-      justifyContent: 'space-between',
-      alignItems: 'center',
-    },
-    bookReaderMonth: {
-      fontFamily: 'MonaSans-Bold',
-      fontSize: getResponsiveSize(20),
-      color: colors.text,
-    },
-    bookReaderMood: {
-      fontFamily: 'MonaSans-Medium',
-      fontSize: getResponsiveSize(14),
-      marginTop: getResponsiveSize(4),
-    },
-    bookCloseButton: {
-      padding: getResponsiveSize(4),
-    },
-    bookControls: {
-      flexDirection: 'row',
-      justifyContent: 'space-between',
-      gap: getResponsiveSize(12),
-    },
-    controlButton: {
-      flex: 1,
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'center',
-      gap: getResponsiveSize(6),
-      paddingVertical: getResponsiveSize(10),
-      borderRadius: getResponsiveSize(12),
-      borderWidth: 1,
-      borderColor: colors.border,
-      backgroundColor: colors.background,
-    },
-    controlButtonText: {
-      fontFamily: 'MonaSans-Medium',
-      fontSize: getResponsiveSize(14),
-      color: colors.text,
-    },
-    pageCard: {
-      borderRadius: getResponsiveSize(16),
-      borderWidth: 1,
-      borderColor: colors.border,
-      padding: getResponsiveSize(16),
-      backgroundColor: colors.background,
-      gap: getResponsiveSize(10),
-    },
-    pageDate: {
-      fontFamily: 'MonaSans-Medium',
-      fontSize: getResponsiveSize(13),
-      color: colors.textSecondary,
-    },
-    pageMood: {
-      fontFamily: 'MonaSans-SemiBold',
-      fontSize: getResponsiveSize(16),
-    },
-    pageBody: {
-      fontFamily: 'MonaSans-Regular',
-      fontSize: getResponsiveSize(15),
-      lineHeight: getResponsiveSize(22),
-      color: colors.text,
-    },
-  }));
 
   const currentPage = openBook ? openBook.summary.entries[openBook.pageIndex] : null;
 
@@ -748,66 +446,69 @@ export default function ReflectionWall() {
     setCapsule(pick);
   };
 
+  const currentPageTags = currentPage
+    ? currentPage.tags.length > 0
+      ? currentPage.tags
+      : [
+          currentPage.energy === 'high'
+            ? 'High energy'
+            : currentPage.energy === 'low'
+              ? 'Soft pace'
+              : 'Steady pace',
+        ]
+    : [];
+
   if (!reflections.length) {
     return (
-      <SafeAreaView style={styles.safeArea}>
-        <StatusBar barStyle={colors.statusBarStyle} />
-        <View style={styles.headerRow}>
-          <TouchableOpacity onPress={() => router.back()} style={styles.backButton}>
-            <Ionicons name="arrow-back" size={getResponsiveSize(28)} color={colors.text} />
-            <Text
-              style={{
-                fontSize: getResponsiveSize(24),
-                fontFamily: 'MonaSans-Medium',
-                color: colors.text,
-                marginBottom: getResponsiveSize(3),
-              }}>
-              Reflections Wall
-            </Text>
-          </TouchableOpacity>
-        </View>
-        <View style={styles.emptyContainer}>
-          <Text style={styles.emptyText}>Once you log reflections they will bloom here 🌱</Text>
-        </View>
-      </SafeAreaView>
+      <Screen>
+        <ScreenHeader
+          title="Reflections Wall"
+          left={<IconButton icon={ArrowLeft} label="Back" onPress={() => router.back()} />}
+        />
+        <EmptyState
+          icon={Sparkles}
+          title="Your wall is waiting"
+          description="Once you log reflections they will bloom here 🌱"
+        />
+      </Screen>
     );
   }
 
   return (
-    <SafeAreaView style={styles.safeArea}>
-      <StatusBar barStyle={colors.statusBarStyle} />
-      <View style={styles.headerRow}>
-        <TouchableOpacity onPress={() => router.back()} style={styles.backButton}>
-          <Ionicons name="arrow-back" size={getResponsiveSize(28)} color={colors.text} />
-          <Text
-            style={{
-              fontSize: getResponsiveSize(24),
-              fontFamily: 'MonaSans-Medium',
-              color: colors.text,
-              marginBottom: getResponsiveSize(3),
-            }}>
-            Reflections Wall
-          </Text>
-        </TouchableOpacity>
-      </View>
-      <ScrollView showsVerticalScrollIndicator={false}>
-        <View style={styles.heroCard}>
-          <View style={styles.heroMoodRow}>
-            <View>
-              <Text style={styles.heroEyebrow}>Mood compass</Text>
-              <Text style={styles.heroTitle}>{heroMood.label}</Text>
+    <Screen>
+      <ScreenHeader
+        title="Reflections Wall"
+        subtitle="A living shelf of your moods"
+        left={<IconButton icon={ArrowLeft} label="Back" onPress={() => router.back()} />}
+      />
+
+      <ScrollView
+        className="flex-1"
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 40 }}>
+        <Card className="mt-1 gap-3 rounded-2xl p-5">
+          <View className="flex-row items-start justify-between gap-3">
+            <View className="flex-1">
+              <Text className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
+                Mood compass
+              </Text>
+              <Text className="mt-1 text-2xl font-semibold tracking-tight text-foreground">
+                {heroMood.label}
+              </Text>
             </View>
-            <View style={[styles.heroMoodBadge, { backgroundColor: heroMood.color }]}>
-              <Text style={styles.heroMoodBadgeText}>
+            <View className="flex-row items-center gap-1.5 rounded-full bg-muted px-3 py-1.5">
+              <View className="size-2 rounded-full" style={{ backgroundColor: heroMood.color }} />
+              <Text className="text-xs font-medium text-muted-foreground">
                 {heroMood.key === 'neutral'
                   ? 'Balanced'
                   : heroMood.key.replace(/^\w/, s => s.toUpperCase())}
               </Text>
             </View>
           </View>
-          <Text style={styles.heroSubtitle}>{heroMood.description}</Text>
 
-          <View style={styles.moodBarTrack}>
+          <Text className="text-sm text-muted-foreground">{heroMood.description}</Text>
+
+          <View className="h-2.5 flex-row overflow-hidden rounded-full border border-border bg-muted">
             {stats.moodBreakdown.map(section => (
               <View
                 key={section.key}
@@ -820,140 +521,177 @@ export default function ReflectionWall() {
             ))}
           </View>
 
-          <View style={styles.heroStatsRow}>
-            <View style={styles.heroStatBlock}>
-              <Text style={styles.statValue}>{stats.total}</Text>
-              <Text style={styles.statLabel}>entries captured</Text>
+          <View className="flex-row">
+            <View className="flex-1 pr-3">
+              <Text className="text-xl font-semibold text-foreground">{stats.total}</Text>
+              <Text className="mt-0.5 text-xs text-muted-foreground">entries captured</Text>
             </View>
-            <View style={styles.heroStatBlock}>
-              <Text style={styles.statValue}>{stats.months}</Text>
-              <Text style={styles.statLabel}>months of journaling</Text>
+            <View className="flex-1 pr-3">
+              <Text className="text-xl font-semibold text-foreground">{stats.months}</Text>
+              <Text className="mt-0.5 text-xs text-muted-foreground">months of journaling</Text>
             </View>
-            <View style={styles.heroStatBlock}>
-              <Text style={styles.statValue}>{stats.streak}</Text>
-              <Text style={styles.statLabel}>day streak best</Text>
+            <View className="flex-1">
+              <Text className="text-xl font-semibold text-foreground">{stats.streak}</Text>
+              <Text className="mt-0.5 text-xs text-muted-foreground">day streak best</Text>
             </View>
           </View>
 
-          {stats.lastEntry && (
-            <Text style={[styles.heroSubtitle, { marginTop: getResponsiveSize(12) }]}>
+          {stats.lastEntry ? (
+            <Text className="text-xs text-muted-foreground">
               Last entry • {stats.lastEntry.toFormat('MMM d, yyyy')}
             </Text>
-          )}
-        </View>
-        <Text style={styles.sectionHeading}>Monthly shelf</Text>
-        <View style={styles.shelfGrid}>
-          {monthSummaries.map(summary => (
-            <TouchableOpacity
+          ) : null}
+        </Card>
+
+        <SectionTitle>Monthly shelf</SectionTitle>
+        <View className="flex-row flex-wrap justify-between gap-y-3">
+          {monthSummaries.map((summary, index) => (
+            <Animated.View
               key={summary.month}
-              style={styles.bookCard}
-              activeOpacity={0.85}
-              onPress={() => openBookShelf(summary)}>
-              <Text style={styles.bookMonth}>{summary.month}</Text>
-              <Text style={[styles.bookMood, { color: summary.topMood.color }]}>
-                {summary.topMood.label}
-              </Text>
-                <View style={styles.bookMoodBar}>
-                  {summary.moodBreakdown.map(section => (
+              entering={FadeInDown.delay(index * 50).springify()}
+              className="w-[48%]">
+              <Pressable onPress={() => openBookShelf(summary)}>
+                <Card className="gap-2 rounded-2xl p-4">
+                  <View className="flex-row items-center justify-between gap-2">
+                    <Text
+                      className="flex-1 text-base font-semibold text-foreground"
+                      numberOfLines={1}>
+                      {summary.month}
+                    </Text>
+                    <Icon as={summary.topMood.icon} size={16} className="text-muted-foreground" />
+                  </View>
+                  <View className="flex-row items-center gap-1.5">
                     <View
-                      key={`${summary.month}-${section.key}`}
-                      style={{
-                        flex: Math.max(1, section.count || 1),
-                        backgroundColor: MOOD_META[section.key].color,
-                        opacity: section.count === 0 ? 0.15 : 1,
-                      }}
+                      className="size-2 rounded-full"
+                      style={{ backgroundColor: summary.topMood.color }}
                     />
-                  ))}
-                </View>
-            </TouchableOpacity>
+                    <Text className="text-sm font-medium" style={{ color: summary.topMood.color }}>
+                      {summary.topMood.label}
+                    </Text>
+                  </View>
+                  <View className="mt-1 h-2.5 flex-row overflow-hidden rounded-full border border-border bg-muted">
+                    {summary.moodBreakdown.map(section => (
+                      <View
+                        key={`${summary.month}-${section.key}`}
+                        style={{
+                          flex: Math.max(1, section.count || 1),
+                          backgroundColor: MOOD_META[section.key].color,
+                          opacity: section.count === 0 ? 0.15 : 1,
+                        }}
+                      />
+                    ))}
+                  </View>
+                  <Text className="text-xs text-muted-foreground">
+                    {summary.total} {summary.total === 1 ? 'entry' : 'entries'}
+                  </Text>
+                </Card>
+              </Pressable>
+            </Animated.View>
           ))}
         </View>
       </ScrollView>
 
-      <Modal
-        transparent
-        visible={!!capsule}
-        animationType="fade"
-        onRequestClose={() => setCapsule(null)}>
-        <Pressable style={styles.capsuleOverlay} onPress={() => setCapsule(null)}>
-          {capsule && (
-            <Animated.View entering={ZoomIn.springify()} style={styles.capsuleCard}>
-              <Text style={[styles.capsuleMood, { color: capsule.moodColor }]}>
+      <Dialog
+        open={!!capsule}
+        onOpenChange={open => {
+          if (!open) setCapsule(null);
+        }}>
+        <DialogContent className="rounded-2xl">
+          {capsule ? (
+            <Animated.View entering={ZoomIn.springify()} className="gap-3">
+              <Text
+                className="text-xs font-semibold uppercase tracking-widest"
+                style={{ color: capsule.moodColor }}>
                 {capsule.moodLabel}
               </Text>
-              <Text style={styles.capsuleTitle}>
+              <Text className="text-xl font-semibold text-foreground">
                 {DateTime.fromISO(capsule.date).toFormat('MMM d, yyyy')}
               </Text>
-              <Text style={styles.capsuleBody}>{capsule.snippet}</Text>
-              <TouchableOpacity style={styles.capsuleClose} onPress={() => setCapsule(null)}>
-                <Text style={styles.capsuleCloseText}>Close</Text>
-              </TouchableOpacity>
+              <Text className="text-base leading-6 text-foreground">{capsule.snippet}</Text>
+              <Button
+                variant="outline"
+                className="mt-1 self-end rounded-full"
+                onPress={() => setCapsule(null)}>
+                <Text>Close</Text>
+              </Button>
             </Animated.View>
-          )}
-        </Pressable>
-      </Modal>
+          ) : null}
+        </DialogContent>
+      </Dialog>
 
-      <Modal transparent visible={!!openBook} animationType="fade" onRequestClose={closeBookShelf}>
-        <Pressable style={styles.bookOverlay} onPress={closeBookShelf}>
-          {openBook && (
-            <Pressable style={styles.bookReaderCard} onPress={event => event.stopPropagation()}>
-              <View style={styles.bookReaderHeader}>
-                <View>
-                  <Text style={styles.bookReaderMonth}>{openBook.summary.month}</Text>
-                  <Text style={[styles.bookReaderMood, { color: openBook.summary.topMood.color }]}>
+      <Dialog
+        open={!!openBook}
+        onOpenChange={open => {
+          if (!open) closeBookShelf();
+        }}>
+        <DialogContent className="rounded-2xl">
+          {openBook ? (
+            <Animated.View entering={ZoomIn.springify()} className="gap-4">
+              <View className="gap-1 pr-8">
+                <Text className="text-xl font-semibold text-foreground">
+                  {openBook.summary.month}
+                </Text>
+                <View className="flex-row items-center gap-1.5">
+                  <View
+                    className="size-2 rounded-full"
+                    style={{ backgroundColor: openBook.summary.topMood.color }}
+                  />
+                  <Text
+                    className="text-sm font-medium"
+                    style={{ color: openBook.summary.topMood.color }}>
                     {openBook.summary.topMood.label}
                   </Text>
                 </View>
-                <TouchableOpacity onPress={closeBookShelf} style={styles.bookCloseButton}>
-                  <Ionicons name="close" size={getResponsiveSize(22)} color={colors.text} />
-                </TouchableOpacity>
               </View>
 
-              <View style={styles.bookControls}>
-                <TouchableOpacity style={styles.controlButton} onPress={goToRandomPage}>
-                  <Ionicons name="shuffle" size={getResponsiveSize(18)} color={colors.text} />
-                  <Text style={styles.controlButtonText}>Random page</Text>
-                </TouchableOpacity>
-                <TouchableOpacity style={styles.controlButton} onPress={goToNextPage}>
-                  <Ionicons name="arrow-forward" size={getResponsiveSize(18)} color={colors.text} />
-                  <Text style={styles.controlButtonText}>Next entry</Text>
-                </TouchableOpacity>
+              <View className="flex-row gap-3">
+                <Button variant="outline" className="flex-1 rounded-full" onPress={goToRandomPage}>
+                  <Icon as={RefreshCw} size={16} />
+                  <Text>Random page</Text>
+                </Button>
+                <Button variant="outline" className="flex-1 rounded-full" onPress={goToNextPage}>
+                  <Icon as={ArrowRight} size={16} />
+                  <Text>Next entry</Text>
+                </Button>
               </View>
 
-              {currentPage && (
-                <View style={styles.pageCard}>
-                  <Text style={styles.pageDate}>
+              {currentPage ? (
+                <Animated.View
+                  key={currentPage.id}
+                  entering={FadeInDown.springify()}
+                  className="rounded-2xl border border-border bg-muted/40 p-4">
+                  <Text className="text-xs font-medium text-muted-foreground">
                     {DateTime.fromISO(currentPage.date).toFormat('MMM d, yyyy')}
                   </Text>
-                  <Text style={[styles.pageMood, { color: currentPage.moodColor }]}>
-                    {currentPage.moodLabel}
-                  </Text>
-                  <Text style={styles.pageBody}>{currentPage.snippet}</Text>
-                  <View style={styles.tagRow}>
-                    {currentPage.tags.length > 0 ? (
-                      currentPage.tags.map(tag => (
-                        <View key={`${currentPage.id}-${tag}`} style={styles.tagPill}>
-                          <Text style={styles.tagText}>{tag}</Text>
-                        </View>
-                      ))
-                    ) : (
-                      <View style={styles.tagPill}>
-                        <Text style={styles.tagText}>
-                          {currentPage.energy === 'high'
-                            ? 'High energy'
-                            : currentPage.energy === 'low'
-                              ? 'Soft pace'
-                              : 'Steady pace'}
-                        </Text>
-                      </View>
-                    )}
+                  <View className="mt-1 flex-row items-center gap-1.5">
+                    <View
+                      className="size-2 rounded-full"
+                      style={{ backgroundColor: currentPage.moodColor }}
+                    />
+                    <Text
+                      className="text-base font-semibold"
+                      style={{ color: currentPage.moodColor }}>
+                      {currentPage.moodLabel}
+                    </Text>
                   </View>
-                </View>
-              )}
-            </Pressable>
-          )}
-        </Pressable>
-      </Modal>
-    </SafeAreaView>
+                  <Text className="mt-2 text-base leading-6 text-foreground">
+                    {currentPage.snippet}
+                  </Text>
+                  <View className="mt-3 flex-row flex-wrap gap-2">
+                    {currentPageTags.map(tag => (
+                      <View
+                        key={`${currentPage.id}-${tag}`}
+                        className="rounded-full border border-border bg-background px-2.5 py-1">
+                        <Text className="text-xs text-muted-foreground">{tag}</Text>
+                      </View>
+                    ))}
+                  </View>
+                </Animated.View>
+              ) : null}
+            </Animated.View>
+          ) : null}
+        </DialogContent>
+      </Dialog>
+    </Screen>
   );
 }

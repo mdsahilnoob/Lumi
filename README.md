@@ -35,6 +35,18 @@ Just you, your thoughts, and a calm space to organize them.
 
 All data is stored **locally on your device**, giving you complete control and privacy.
 
+## What's new
+
+* **Search** across tasks, notes, habits and reflections from one screen.
+* **Weekly review** with completion, habit, streak and reflection stats - shareable as an image.
+* **Backup & restore**: full JSON, CSV exports, and optional AES-256 encrypted `.lumi` backups.
+* **Notification actions**: mark a reminder Done or Snooze 10 min without opening the app.
+* **Recurring tasks**: daily / weekly / monthly / every N days; completing one creates the next.
+* **Habit goals**: set a weekly target and watch the progress bar fill.
+* **Themes**: light/dark/system plus five accent colours.
+* **English and हिन्दी** language option (core screens).
+* **Quick capture** for a task, note or reflection from the Home header.
+
 ---
 
 ## 🖼️ Screenshots

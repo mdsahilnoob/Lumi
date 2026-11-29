@@ -466,3 +466,55 @@ describe('usage tools', () => {
     expect(result.appUsageStats).toEqual([{ appName: 'Chrome' }]);
   });
 });
+
+describe('recurring tasks', () => {
+  it('creates the next occurrence when a recurring task is completed', async () => {
+    db.getAllTasks.mockResolvedValue([
+      task({
+        id: 1,
+        title: 'Water plants',
+        due_date: '2026-03-04T09:00:00.000+05:30',
+        reminder_date: '2026-03-04T09:00:00.000+05:30',
+        recurrence: 'daily',
+        recurrence_interval: 1,
+      }),
+    ]);
+    db.addTask.mockResolvedValue(
+      task({
+        id: 2,
+        title: 'Water plants',
+        due_date: '2026-03-05T09:00:00.000+05:30',
+        recurrence: 'daily',
+      })
+    );
+
+    await clientTools.updateTask({ id: 1, status: 'done' });
+
+    expect(db.addTask).toHaveBeenCalledWith(
+      expect.objectContaining({
+        title: 'Water plants',
+        status: 'todo',
+        recurrence: 'daily',
+        due_date: '2026-03-05T09:00:00.000+05:30',
+      })
+    );
+    expect(notifeeMock.createTriggerNotification).toHaveBeenCalled();
+  });
+
+  it('does not clone a task without a recurrence rule', async () => {
+    db.getAllTasks.mockResolvedValue([task({ id: 1 })]);
+    db.addTask.mockClear();
+
+    await clientTools.updateTask({ id: 1, status: 'done' });
+
+    expect(db.addTask).not.toHaveBeenCalled();
+  });
+});
+
+describe('habit goals', () => {
+  it('forwards goal_per_week on update', async () => {
+    await clientTools.updateHabit({ id: '4', goal_per_week: 5 });
+
+    expect(db.updateHabit).toHaveBeenCalledWith(4, { goal_per_week: 5 });
+  });
+});

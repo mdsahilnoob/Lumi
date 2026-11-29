@@ -14,6 +14,8 @@ export interface Task {
   status: 'todo' | 'done';
   created_at: string;
   completed_at?: string | null; // Track when task was completed
+  recurrence?: 'daily' | 'weekly' | 'monthly' | 'every_n_days' | null;
+  recurrence_interval?: number | null;
 }
 
 export interface Memory {
@@ -32,6 +34,7 @@ export interface Habit {
   color: string;
   archived?: boolean;
   position?: number;
+  goal_per_week?: number;
   created_at: string;
 }
 
@@ -66,9 +69,18 @@ const TASK_UPDATE_FIELDS = [
   'reminder_date',
   'status',
   'completed_at',
+  'recurrence',
+  'recurrence_interval',
 ] as const;
 const MEMORY_UPDATE_FIELDS = ['title', 'content', 'date', 'tags'] as const;
-const HABIT_UPDATE_FIELDS = ['title', 'completions', 'color', 'archived', 'position'] as const;
+const HABIT_UPDATE_FIELDS = [
+  'title',
+  'completions',
+  'color',
+  'archived',
+  'position',
+  'goal_per_week',
+] as const;
 const REFLECTION_UPDATE_FIELDS = ['date', 'content'] as const;
 const RECURRING_UPDATE_FIELDS = [
   'title',
@@ -169,7 +181,9 @@ class DatabaseManager {
           reminder_date TEXT,
           status TEXT NOT NULL DEFAULT 'todo',
           created_at TEXT NOT NULL DEFAULT (datetime('now')),
-          completed_at TEXT
+          completed_at TEXT,
+          recurrence TEXT,
+          recurrence_interval INTEGER
         )
       `);
 
@@ -177,6 +191,22 @@ class DatabaseManager {
       try {
         await this.database.executeSql(`
           ALTER TABLE tasks ADD COLUMN completed_at TEXT
+        `);
+      } catch (error) {
+        // Column already exists, ignore error
+      }
+
+      try {
+        await this.database.executeSql(`
+          ALTER TABLE tasks ADD COLUMN recurrence TEXT
+        `);
+      } catch (error) {
+        // Column already exists, ignore error
+      }
+
+      try {
+        await this.database.executeSql(`
+          ALTER TABLE tasks ADD COLUMN recurrence_interval INTEGER
         `);
       } catch (error) {
         // Column already exists, ignore error
@@ -203,6 +233,7 @@ class DatabaseManager {
           color TEXT NOT NULL,
           archived INTEGER DEFAULT 0,
           position INTEGER,
+          goal_per_week INTEGER DEFAULT 7,
           created_at TEXT NOT NULL DEFAULT (datetime('now'))
         )
       `);
@@ -219,6 +250,14 @@ class DatabaseManager {
       try {
         await this.database.executeSql(`
           ALTER TABLE habits ADD COLUMN position INTEGER
+        `);
+      } catch (error) {
+        // Column already exists, ignore error
+      }
+
+      try {
+        await this.database.executeSql(`
+          ALTER TABLE habits ADD COLUMN goal_per_week INTEGER DEFAULT 7
         `);
       } catch (error) {
         // Column already exists, ignore error
@@ -290,14 +329,16 @@ class DatabaseManager {
 
     try {
       const [result] = await this.database.executeSql(
-        `INSERT INTO tasks (title, description, due_date, reminder_date, status)
-         VALUES (?, ?, ?, ?, ?);`,
+        `INSERT INTO tasks (title, description, due_date, reminder_date, status, recurrence, recurrence_interval)
+         VALUES (?, ?, ?, ?, ?, ?, ?);`,
         [
           task.title,
           task.description || null,
           task.due_date || null,
           task.reminder_date || null,
           task.status || 'todo',
+          task.recurrence || null,
+          task.recurrence_interval ?? null,
         ]
       );
 
@@ -544,14 +585,15 @@ class DatabaseManager {
       const newPosition = maxPosition + 1;
 
       const [result] = await this.database.executeSql(
-        `INSERT INTO habits (title, completions, color, archived, position)
-         VALUES (?, ?, ?, ?, ?);`,
+        `INSERT INTO habits (title, completions, color, archived, position, goal_per_week)
+         VALUES (?, ?, ?, ?, ?, ?);`,
         [
           habit.title,
           JSON.stringify(habit.completions),
           habit.color,
           habit.archived ? 1 : 0,
           habit.position !== undefined ? habit.position : newPosition,
+          habit.goal_per_week ?? 7,
         ]
       );
 
@@ -791,6 +833,183 @@ class DatabaseManager {
       console.error('Error deleting recurring reminder:', error);
       throw error;
     }
+  }
+
+  // ------------------------------------------------------------------
+  // Backup / restore
+  // ------------------------------------------------------------------
+
+  async exportAll(): Promise<{
+    tasks: Task[];
+    memories: Memory[];
+    habits: Habit[];
+    reflections: Reflection[];
+    recurring_reminders: RecurringReminder[];
+  }> {
+    await this.waitForInit();
+    if (!this.database) throw new Error('Database not initialized');
+
+    const readAll = async <T>(table: string, map: (item: any) => T): Promise<T[]> => {
+      const [result] = await this.database!.executeSql(`SELECT * FROM ${table};`);
+      const rows: T[] = [];
+      for (let i = 0; i < result.rows.length; i++) {
+        rows.push(map(result.rows.item(i)));
+      }
+      return rows;
+    };
+
+    const [tasks, memories, habits, reflections, recurring] = await Promise.all([
+      readAll<Task>('tasks', item => item),
+      readAll<Memory>('memories', item => ({ ...item, tags: JSON.parse(item.tags) })),
+      readAll<Habit>('habits', item => ({
+        ...item,
+        archived: item.archived === 1,
+        completions: JSON.parse(item.completions),
+      })),
+      readAll<Reflection>('reflections', item => item),
+      readAll<RecurringReminder>('recurring_reminders', item => ({
+        ...item,
+        active: item.active === 1,
+      })),
+    ]);
+
+    return {
+      tasks,
+      memories,
+      habits,
+      reflections,
+      recurring_reminders: recurring,
+    };
+  }
+
+  async importAll(
+    payload: {
+      tasks?: Task[];
+      memories?: Memory[];
+      habits?: Habit[];
+      reflections?: Reflection[];
+      recurring_reminders?: RecurringReminder[];
+    },
+    mode: 'replace' | 'merge' = 'replace'
+  ): Promise<{ tasks: number; memories: number; habits: number; reflections: number; recurring: number }> {
+    await this.waitForInit();
+    if (!this.database) throw new Error('Database not initialized');
+
+    const insertOrReplace = 'INSERT OR REPLACE';
+
+    await this.database.executeSql('BEGIN TRANSACTION;');
+    try {
+      if (mode === 'replace') {
+        await this.database.executeSql('DELETE FROM tasks;');
+        await this.database.executeSql('DELETE FROM memories;');
+        await this.database.executeSql('DELETE FROM habits;');
+        await this.database.executeSql('DELETE FROM reflections;');
+        await this.database.executeSql('DELETE FROM recurring_reminders;');
+      }
+
+      for (const task of payload.tasks ?? []) {
+        await this.database.executeSql(
+          `${insertOrReplace} INTO tasks
+           (id, title, description, due_date, reminder_date, status, created_at, completed_at,
+            recurrence, recurrence_interval)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?);`,
+          [
+            task.id ?? null,
+            task.title,
+            task.description ?? null,
+            task.due_date ?? null,
+            task.reminder_date ?? null,
+            task.status ?? 'todo',
+            task.created_at ?? new Date().toISOString(),
+            task.completed_at ?? null,
+            task.recurrence ?? null,
+            task.recurrence_interval ?? null,
+          ]
+        );
+      }
+
+      for (const memory of payload.memories ?? []) {
+        await this.database.executeSql(
+          `${insertOrReplace} INTO memories (id, title, content, date, tags, created_at)
+           VALUES (?, ?, ?, ?, ?, ?);`,
+          [
+            memory.id ?? null,
+            memory.title,
+            memory.content,
+            memory.date,
+            JSON.stringify(memory.tags ?? []),
+            memory.created_at ?? new Date().toISOString(),
+          ]
+        );
+      }
+
+      for (const habit of payload.habits ?? []) {
+        await this.database.executeSql(
+          `${insertOrReplace} INTO habits
+           (id, title, completions, color, archived, position, goal_per_week, created_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?);`,
+          [
+            habit.id ?? null,
+            habit.title,
+            JSON.stringify(habit.completions ?? {}),
+            habit.color,
+            habit.archived ? 1 : 0,
+            habit.position ?? null,
+            habit.goal_per_week ?? 7,
+            habit.created_at ?? new Date().toISOString(),
+          ]
+        );
+      }
+
+      for (const reflection of payload.reflections ?? []) {
+        await this.database.executeSql(
+          `${insertOrReplace} INTO reflections (id, date, content, created_at)
+           VALUES (?, ?, ?, ?);`,
+          [
+            reflection.id ?? null,
+            reflection.date,
+            reflection.content,
+            reflection.created_at ?? new Date().toISOString(),
+          ]
+        );
+      }
+
+      for (const reminder of payload.recurring_reminders ?? []) {
+        await this.database.executeSql(
+          `${insertOrReplace} INTO recurring_reminders
+           (id, title, description, rule_type, interval, day_of_week, day_of_month,
+            time_hour, time_minute, next_occurrence, active, created_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);`,
+          [
+            reminder.id ?? null,
+            reminder.title,
+            reminder.description ?? null,
+            reminder.rule_type,
+            reminder.interval ?? null,
+            reminder.day_of_week ?? null,
+            reminder.day_of_month ?? null,
+            reminder.time_hour,
+            reminder.time_minute,
+            reminder.next_occurrence,
+            reminder.active === false ? 0 : 1,
+            reminder.created_at ?? new Date().toISOString(),
+          ]
+        );
+      }
+
+      await this.database.executeSql('COMMIT;');
+    } catch (error) {
+      await this.database.executeSql('ROLLBACK;');
+      throw error;
+    }
+
+    return {
+      tasks: payload.tasks?.length ?? 0,
+      memories: payload.memories?.length ?? 0,
+      habits: payload.habits?.length ?? 0,
+      reflections: payload.reflections?.length ?? 0,
+      recurring: payload.recurring_reminders?.length ?? 0,
+    };
   }
 }
 

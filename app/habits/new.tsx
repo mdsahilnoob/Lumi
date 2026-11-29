@@ -1,166 +1,111 @@
 import React from 'react';
-import { SafeAreaView, View, Text, TouchableOpacity, TextInput, ScrollView, StatusBar } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
 import { useRouter } from 'expo-router';
-import { Ionicons } from '@expo/vector-icons';
-import { useTheme } from '@/hooks/useTheme';
-import { getResponsiveHeight, getResponsiveSize } from '@/utils/responsive';
+import { ArrowLeft, Target } from '@/lib/icons';
 import { PASTEL_COLORS, useHabitStore } from '../store/habitStore';
+import { clientTools } from '@/utils/tools';
+import { Screen, ScreenHeader, SectionTitle } from '@/components/app/screen';
+import { IconButton } from '@/components/app/icon-button';
+import { Text } from '@/components/ui/text';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Icon } from '@/components/ui/icon';
+import { cn } from '@/lib/utils';
+
+const WEEKLY_GOAL_OPTIONS = [1, 2, 3, 4, 5, 6, 7] as const;
 
 export default function NewHabit() {
   const router = useRouter();
-  const { colors, createThemedStyles } = useTheme();
-  const { addHabit } = useHabitStore();
+  const { refreshHabits } = useHabitStore();
   const [title, setTitle] = React.useState('');
   const [selectedColor, setSelectedColor] = React.useState<string>(PASTEL_COLORS[0]);
-
-  const styles = createThemedStyles(colors => ({
-    safeArea: {
-      flex: 1,
-      backgroundColor: colors.background,
-      paddingTop: getResponsiveHeight(28),
-    },
-    header: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      paddingHorizontal: getResponsiveSize(24),
-      paddingTop: getResponsiveHeight(20),
-      paddingBottom: getResponsiveSize(10),
-      borderBottomWidth: 1,
-      borderBottomColor: colors.border,
-    },
-    backButton: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'flex-start',
-      gap: getResponsiveSize(12),
-    },
-    backText: {
-      fontSize: getResponsiveSize(24),
-      fontFamily: 'MonaSans-Medium',
-      color: colors.text,
-      marginBottom: getResponsiveSize(3),
-    },
-    container: {
-      flex: 1,
-      paddingHorizontal: getResponsiveSize(20),
-      paddingTop: getResponsiveSize(24),
-    },
-    sectionLabel: {
-      fontSize: getResponsiveSize(14),
-      fontFamily: 'MonaSans-Medium',
-      color: colors.textSecondary,
-      marginBottom: getResponsiveSize(8),
-    },
-    inputContainer: {
-      borderWidth: 1,
-      borderColor: colors.border,
-      backgroundColor: colors.card,
-      borderRadius: getResponsiveSize(12),
-      paddingHorizontal: getResponsiveSize(16),
-      paddingVertical: getResponsiveSize(12),
-      marginBottom: getResponsiveSize(24),
-    },
-    textInput: {
-      fontSize: getResponsiveSize(18),
-      fontFamily: 'MonaSans-Medium',
-      color: colors.text,
-    },
-    colorGrid: {
-      flexDirection: 'row',
-      flexWrap: 'wrap',
-      gap: getResponsiveSize(12),
-      marginTop: getResponsiveSize(8),
-      marginBottom: getResponsiveSize(28),
-    },
-    colorSwatch: {
-      width: getResponsiveSize(36),
-      height: getResponsiveSize(36),
-      borderRadius: getResponsiveSize(18),
-      borderWidth: 1,
-      borderColor: colors.border,
-    },
-    colorSelected: {
-      borderWidth: 2,
-      borderColor: colors.text,
-    },
-    createButton: {
-      position: 'absolute',
-      left: getResponsiveSize(20),
-      right: getResponsiveSize(20),
-      bottom: getResponsiveSize(24),
-      paddingVertical: getResponsiveSize(14),
-      borderRadius: getResponsiveSize(12),
-      backgroundColor: title.trim() ? colors.primary : colors.border,
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
-    createButtonText: {
-      fontSize: getResponsiveSize(16),
-      fontFamily: 'MonaSans-SemiBold',
-      color: colors.background,
-    },
-  }));
+  const [goalPerWeek, setGoalPerWeek] = React.useState<number>(7);
 
   const handleCreate = async () => {
     const trimmed = title.trim();
     if (!trimmed) return;
-    await addHabit(trimmed, selectedColor);
+
+    const result = await clientTools.addHabit({ title: trimmed, color: selectedColor });
+    if (result.success && result.id) {
+      await clientTools.updateHabit({
+        id: result.id.toString(),
+        goal_per_week: goalPerWeek,
+      });
+      await refreshHabits();
+    }
     router.back();
   };
 
   return (
-    <SafeAreaView style={styles.safeArea}>
-      <StatusBar barStyle={colors.statusBarStyle} />
-      <View style={styles.header}>
-        <TouchableOpacity onPress={() => router.back()} style={styles.backButton}>
-          <Ionicons name="arrow-back" size={getResponsiveSize(28)} color={colors.text} />
-          <Text style={styles.backText}>New Streak</Text>
-        </TouchableOpacity>
-        <View />
-      </View>
+    <Screen>
+      <ScreenHeader
+        title="New Streak"
+        left={<IconButton icon={ArrowLeft} label="Back" onPress={() => router.back()} />}
+      />
 
-      <ScrollView keyboardShouldPersistTaps="handled" style={styles.container}>
-        <Text style={styles.sectionLabel}>Name</Text>
-        <View style={styles.inputContainer}>
-          <TextInput
-            style={styles.textInput}
-            placeholder="e.g., Reading"
-            placeholderTextColor={colors.textSecondary}
-            value={title}
-            onChangeText={setTitle}
-            autoFocus
-            returnKeyType="done"
-            onSubmitEditing={handleCreate}
-          />
+      <ScrollView
+        className="flex-1 px-5"
+        keyboardShouldPersistTaps="handled"
+        contentContainerStyle={{ paddingBottom: 24 }}>
+        <SectionTitle className="mt-2 px-0">Name</SectionTitle>
+        <Input
+          className="h-12 rounded-xl text-lg"
+          placeholder="e.g., Reading"
+          value={title}
+          onChangeText={setTitle}
+          autoFocus
+          returnKeyType="done"
+          onSubmitEditing={handleCreate}
+        />
+
+        <SectionTitle className="mt-6 px-0">Color</SectionTitle>
+        <View className="mt-1 flex-row flex-wrap gap-3">
+          {PASTEL_COLORS.map(color => (
+            <Pressable
+              key={color}
+              onPress={() => setSelectedColor(color)}
+              accessibilityLabel={`Select color ${color}`}
+              className={cn(
+                'size-9 rounded-full border border-border',
+                selectedColor === color && 'border-2 border-foreground'
+              )}
+              style={{ backgroundColor: color }}
+            />
+          ))}
         </View>
 
-        <Text style={styles.sectionLabel}>Color</Text>
-        <View style={styles.colorGrid}>
-          {PASTEL_COLORS.map(c => (
-            <TouchableOpacity
-              key={c}
-              onPress={() => setSelectedColor(c)}
-              activeOpacity={0.9}
-              style={[
-                styles.colorSwatch,
-                { backgroundColor: c },
-                selectedColor === c && styles.colorSelected,
-              ]}
-            />
+        <SectionTitle className="mt-6 px-0">Weekly target</SectionTitle>
+        <View className="mb-3 flex-row items-center justify-between">
+          <View className="flex-row items-center gap-2">
+            <Icon as={Target} size={16} className="text-muted-foreground" />
+            <Text className="text-sm text-muted-foreground">Days per week</Text>
+          </View>
+          <Text className="text-sm font-medium">{goalPerWeek} / week</Text>
+        </View>
+        <View className="flex-row gap-1">
+          {WEEKLY_GOAL_OPTIONS.map(day => (
+            <Button
+              key={day}
+              size="sm"
+              variant={goalPerWeek === day ? 'default' : 'outline'}
+              className="h-10 flex-1 rounded-full px-0"
+              onPress={() => setGoalPerWeek(day)}
+              accessibilityLabel={`${day} days per week`}>
+              <Text>{day}</Text>
+            </Button>
           ))}
         </View>
       </ScrollView>
 
-      <TouchableOpacity
-        style={styles.createButton}
-        activeOpacity={title.trim() ? 0.9 : 1}
-        onPress={handleCreate}
-        disabled={!title.trim()}>
-        <Text style={styles.createButtonText}>Create</Text>
-      </TouchableOpacity>
-    </SafeAreaView>
+      <View className="px-5 pb-6 pt-2">
+        <Button
+          size="lg"
+          className="rounded-full"
+          disabled={!title.trim()}
+          onPress={handleCreate}>
+          <Text>Create</Text>
+        </Button>
+      </View>
+    </Screen>
   );
 }
-
-

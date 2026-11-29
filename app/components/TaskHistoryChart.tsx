@@ -1,18 +1,21 @@
 import React from 'react';
-import { View, Text } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
-import { useTheme } from '@/hooks/useTheme';
-import { getResponsiveSize } from '@/utils/responsive';
+import { View } from 'react-native';
 import { DateTime } from 'luxon';
+import { BarChart3, Calendar, Clock, Flame } from '@/lib/icons';
 import type { Task } from '@/utils/database';
+import { Card, CardContent } from '@/components/ui/card';
+import { Text } from '@/components/ui/text';
+import { Badge } from '@/components/ui/badge';
+import { Progress } from '@/components/ui/progress';
+import { Separator } from '@/components/ui/separator';
+import { Icon } from '@/components/ui/icon';
+import { cn } from '@/lib/utils';
 
 interface ProductivityPatternsProps {
   tasks: Task[];
 }
 
 const ProductivityPatterns: React.FC<ProductivityPatternsProps> = ({ tasks }) => {
-  const { colors, createThemedStyles } = useTheme();
-
   // Analyze productivity patterns
   const patterns = React.useMemo(() => {
     const dayOfWeek = Array(7).fill(0); // Mon-Sun
@@ -22,17 +25,17 @@ const ProductivityPatterns: React.FC<ProductivityPatternsProps> = ({ tasks }) =>
     tasks.forEach(task => {
       if (task.completed_at) {
         const date = DateTime.fromISO(task.completed_at);
-        
+
         // Day of week (0 = Monday, 6 = Sunday)
         dayOfWeek[date.weekday - 1]++;
-        
+
         // Time of day
         const hour = date.hour;
         if (hour >= 6 && hour < 12) timeOfDay.morning++;
         else if (hour >= 12 && hour < 17) timeOfDay.afternoon++;
         else if (hour >= 17 && hour < 22) timeOfDay.evening++;
         else timeOfDay.night++;
-        
+
         // Daily completions for streak calculation
         const dateKey = date.toISODate();
         if (dateKey) {
@@ -59,8 +62,13 @@ const ProductivityPatterns: React.FC<ProductivityPatternsProps> = ({ tasks }) =>
     const bestDay = dayNames[bestDayIndex];
 
     // Find best time
-    const timeLabels = { morning: 'Morning', afternoon: 'Afternoon', evening: 'Evening', night: 'Night' };
-    const bestTimeKey = Object.keys(timeOfDay).reduce((a, b) => 
+    const timeLabels = {
+      morning: 'Morning',
+      afternoon: 'Afternoon',
+      evening: 'Evening',
+      night: 'Night',
+    };
+    const bestTimeKey = Object.keys(timeOfDay).reduce((a, b) =>
       timeOfDay[a as keyof typeof timeOfDay] > timeOfDay[b as keyof typeof timeOfDay] ? a : b
     ) as keyof typeof timeOfDay;
     const bestTime = timeLabels[bestTimeKey];
@@ -73,293 +81,149 @@ const ProductivityPatterns: React.FC<ProductivityPatternsProps> = ({ tasks }) =>
       bestTime,
       dayNames,
       totalTasks: tasks.length,
-      avgPerDay: tasks.length > 0 ? (tasks.length / 30).toFixed(1) : '0'
+      avgPerDay: tasks.length > 0 ? (tasks.length / 30).toFixed(1) : '0',
     };
   }, [tasks]);
 
   const maxDayCount = Math.max(...patterns.dayOfWeek, 1);
 
-  const styles = createThemedStyles((colors) => ({
-    container: {
-      padding: getResponsiveSize(20),
-      backgroundColor: colors.card,
-      marginVertical: getResponsiveSize(6),
-      borderWidth: 1,
-      borderColor: colors.border,
-      marginBottom: getResponsiveSize(24),
-      borderRadius: 6,
-    },
-    title: {
-      fontSize: getResponsiveSize(20),
-      fontFamily: 'MonaSans-SemiBold',
-      color: colors.text,
-      marginBottom: getResponsiveSize(4),
-    },
-    subtitle: {
-      fontSize: getResponsiveSize(12),
-      fontFamily: 'MonaSans-Regular',
-      color: colors.textSecondary,
-      marginBottom: getResponsiveSize(20),
-    },
-    statsRow: {
-      flexDirection: 'row',
-      justifyContent: 'space-between',
-      marginBottom: getResponsiveSize(24),
-    },
-    statItem: {
-      alignItems: 'center',
-      flex: 1,
-    },
-    statValue: {
-      fontSize: getResponsiveSize(24),
-      fontFamily: 'MonaSans-Bold',
-      color: colors.primary,
-    },
-    statLabel: {
-      fontSize: getResponsiveSize(11),
-      fontFamily: 'MonaSans-Regular',
-      color: colors.textSecondary,
-      marginTop: getResponsiveSize(4),
-      textAlign: 'center',
-    },
-    sectionTitle: {
-      fontSize: getResponsiveSize(16),
-      fontFamily: 'MonaSans-SemiBold',
-      color: colors.text,
-      marginBottom: getResponsiveSize(24),
-    },
-    dayChart: {
-      marginBottom: getResponsiveSize(24),
-    },
-    dayRow: {
-      flexDirection: 'row',
-      justifyContent: 'space-between',
-      alignItems: 'flex-end',
-      height: getResponsiveSize(80),
-      marginBottom: getResponsiveSize(8),
-    },
-    dayContainer: {
-      flex: 1,
-      alignItems: 'center',
-      justifyContent: 'flex-end',
-      marginHorizontal: getResponsiveSize(2),
-    },
-    dayBar: {
-      width: '80%',
-      backgroundColor: colors.primary,
-      borderRadius: getResponsiveSize(2),
-      minHeight: getResponsiveSize(4),
-      marginBottom: getResponsiveSize(8),
-    },
-    dayLabel: {
-      fontSize: getResponsiveSize(12),
-      fontFamily: 'MonaSans-Regular',
-      color: colors.textSecondary,
-    },
-    dayCount: {
-      fontSize: getResponsiveSize(10),
-      fontFamily: 'MonaSans-Medium',
-      color: colors.text,
-      marginBottom: getResponsiveSize(4),
-    },
-    timeSection: {
-      marginBottom: getResponsiveSize(24),
-    },
-    timeRow: {
-      flexDirection: 'row',
-      justifyContent: 'space-between',
-      gap: getResponsiveSize(12),
-    },
-    timeItem: {
-      flex: 1,
-      alignItems: 'center',
-      paddingVertical: getResponsiveSize(12),
-      backgroundColor: colors.surface,
-      borderRadius: getResponsiveSize(6),
-      borderWidth: 1,
-      borderColor: colors.border,
-    },
-    timeItemActive: {
-      backgroundColor: colors.primary,
-    },
-    timeCount: {
-      fontSize: getResponsiveSize(18),
-      fontFamily: 'MonaSans-Bold',
-      color: colors.text,
-    },
-    timeCountActive: {
-      color: colors.background,
-    },
-    timeLabel: {
-      fontSize: getResponsiveSize(10),
-      fontFamily: 'MonaSans-Regular',
-      color: colors.textSecondary,
-      marginTop: getResponsiveSize(4),
-    },
-    timeLabelActive: {
-      color: colors.background,
-    },
-    insightsSection: {
-      flexDirection: 'row',
-      justifyContent: 'space-between',
-      gap: getResponsiveSize(12),
-    },
-    insightItem: {
-      flex: 1,
-      alignItems: 'center',
-      paddingVertical: getResponsiveSize(16),
-      backgroundColor: colors.surface,
-      borderRadius: getResponsiveSize(6),
-      borderWidth: 1,
-      borderColor: colors.border,
-    },
-    insightIcon: {
-      marginBottom: getResponsiveSize(8),
-    },
-    insightValue: {
-      fontSize: getResponsiveSize(16),
-      fontFamily: 'MonaSans-Bold',
-      color: colors.text,
-      marginBottom: getResponsiveSize(4),
-    },
-    insightLabel: {
-      fontSize: getResponsiveSize(10),
-      fontFamily: 'MonaSans-Regular',
-      color: colors.textSecondary,
-      textAlign: 'center',
-    },
-    emptyState: {
-      alignItems: 'center',
-      paddingVertical: getResponsiveSize(40),
-    },
-    emptyIcon: {
-      marginBottom: getResponsiveSize(16),
-    },
-    emptyText: {
-      fontSize: getResponsiveSize(16),
-      fontFamily: 'MonaSans-Medium',
-      color: colors.textSecondary,
-      textAlign: 'center',
-    },
-    emptySubtext: {
-      fontSize: getResponsiveSize(14),
-      fontFamily: 'MonaSans-Regular',
-      color: colors.textSecondary,
-      textAlign: 'center',
-      marginTop: getResponsiveSize(8),
-    },
-  }));
-
   if (patterns.totalTasks === 0) {
     return (
-      <View style={styles.container}>
-        <Text style={styles.title}>Productivity Patterns</Text>
-        <Text style={styles.subtitle}>Last 30 days</Text>
-        <View style={styles.emptyState}>
-          <View style={styles.emptyIcon}>
-            <Ionicons 
-              name="analytics-outline" 
-              size={getResponsiveSize(48)} 
-              color={colors.textSecondary} 
-            />
+      <Card className="my-1.5 mb-6 gap-0 rounded-2xl py-0">
+        <CardContent className="p-5">
+          <View className="gap-1">
+            <Text className="text-lg font-semibold text-foreground">Productivity Patterns</Text>
+            <Text className="text-xs text-muted-foreground">Last 30 days</Text>
           </View>
-          <Text style={styles.emptyText}>No patterns to analyze yet</Text>
-          <Text style={styles.emptySubtext}>
-            Complete some tasks to see when you're most productive
-          </Text>
-        </View>
-      </View>
+
+          <View className="items-center gap-3 py-8">
+            <View className="rounded-full bg-muted p-4">
+              <Icon as={BarChart3} size={26} className="text-muted-foreground" />
+            </View>
+            <Text className="text-center text-base font-medium text-muted-foreground">
+              No patterns to analyze yet
+            </Text>
+            <Text className="text-center text-sm text-muted-foreground">
+              Complete some tasks to see when you're most productive
+            </Text>
+          </View>
+        </CardContent>
+      </Card>
     );
   }
 
   // Find best time info
-  const bestTimeCount = patterns.timeOfDay[patterns.bestTime.toLowerCase() as keyof typeof patterns.timeOfDay];
+  const bestTimeCount =
+    patterns.timeOfDay[patterns.bestTime.toLowerCase() as keyof typeof patterns.timeOfDay];
 
   return (
-    <View style={styles.container}>
-      <Text style={styles.title}>Productivity Patterns</Text>
-      <Text style={styles.subtitle}>Last 30 days</Text>
-      
-      {/* Overview Stats */}
-      <View style={styles.statsRow}>
-        <View style={styles.statItem}>
-          <Text style={styles.statValue}>{patterns.totalTasks}</Text>
-          <Text style={styles.statLabel}>Total Tasks</Text>
+    <Card className="my-1.5 mb-6 gap-0 rounded-2xl py-0">
+      <CardContent className="gap-5 p-5">
+        <View className="gap-1">
+          <View className="flex-row items-center justify-between gap-2">
+            <Text className="text-lg font-semibold text-foreground">Productivity Patterns</Text>
+            <Badge variant="secondary" className="rounded-full">
+              <Icon as={Flame} size={10} className="text-muted-foreground" />
+              <Text>{patterns.currentStreak} day streak</Text>
+            </Badge>
+          </View>
+          <Text className="text-xs text-muted-foreground">Last 30 days</Text>
         </View>
-        <View style={styles.statItem}>
-          <Text style={styles.statValue}>{patterns.avgPerDay}</Text>
-          <Text style={styles.statLabel}>Avg/Day</Text>
-        </View>
-        <View style={styles.statItem}>
-          <Text style={styles.statValue}>{patterns.currentStreak}</Text>
-          <Text style={styles.statLabel}>Current Streak</Text>
-        </View>
-      </View>
 
-      {/* Days of Week Chart */}
-      <View style={styles.dayChart}>
-        <Text style={styles.sectionTitle}>Days of the Week</Text>
-        <View style={styles.dayRow}>
-          {patterns.dayOfWeek.map((count, index) => {
-            const barHeight = maxDayCount > 0 ? (count / maxDayCount) * 100 : 0;
-            return (
-              <View key={index} style={styles.dayContainer}>
-                {count > 0 && (
-                  <Text style={styles.dayCount}>{count}</Text>
-                )}
-                <View
-                  style={[
-                    styles.dayBar,
-                    { height: Math.max(getResponsiveSize(4), (barHeight / 100) * getResponsiveSize(60)) }
-                  ]}
+        {/* Overview Stats */}
+        <View className="flex-row justify-between">
+          <View className="flex-1 items-center gap-1">
+            <Text className="text-2xl font-bold text-foreground">{patterns.totalTasks}</Text>
+            <Text className="text-center text-[10px] text-muted-foreground">Total Tasks</Text>
+          </View>
+          <View className="flex-1 items-center gap-1">
+            <Text className="text-2xl font-bold text-foreground">{patterns.avgPerDay}</Text>
+            <Text className="text-center text-[10px] text-muted-foreground">Avg/Day</Text>
+          </View>
+          <View className="flex-1 items-center gap-1">
+            <Text className="text-2xl font-bold text-foreground">{patterns.currentStreak}</Text>
+            <Text className="text-center text-[10px] text-muted-foreground">Current Streak</Text>
+          </View>
+        </View>
+
+        <Separator />
+
+        {/* Days of Week Chart */}
+        <View className="gap-2">
+          <Text className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
+            Days of the Week
+          </Text>
+          {patterns.dayOfWeek.map((count, index) => (
+            <View key={index} className="flex-row items-center gap-3">
+              <Text className="w-8 text-xs text-muted-foreground">{patterns.dayNames[index]}</Text>
+              <View className="flex-1">
+                <Progress
+                  value={maxDayCount > 0 ? (count / maxDayCount) * 100 : 0}
+                  className="h-2"
                 />
-                <Text style={styles.dayLabel}>{patterns.dayNames[index]}</Text>
               </View>
-            );
-          })}
+              <Text className="w-5 text-right text-xs text-muted-foreground">{count}</Text>
+            </View>
+          ))}
         </View>
-      </View>
 
-      {/* Time of Day */}
-      <View style={styles.timeSection}>
-        <Text style={styles.sectionTitle}>Time of Day</Text>
-        <View style={styles.timeRow}>
-          {Object.entries(patterns.timeOfDay).map(([time, count]) => {
-            const isActive = time === patterns.bestTime.toLowerCase();
-            const timeLabels = { morning: 'Morning', afternoon: 'Afternoon', evening: 'Evening', night: 'Night' };
-            
-            return (
-              <View key={time} style={[styles.timeItem, isActive && styles.timeItemActive]}>
-                <Text style={[styles.timeCount, isActive && styles.timeCountActive]}>{count}</Text>
-                <Text style={[styles.timeLabel, isActive && styles.timeLabelActive]}>
-                  {timeLabels[time as keyof typeof timeLabels]}
-                </Text>
-              </View>
-            );
-          })}
-        </View>
-      </View>
+        <Separator />
 
-      {/* Key Insights */}
-      <View style={styles.insightsSection}>
-        <View style={styles.insightItem}>
-          <View style={styles.insightIcon}>
-            <Ionicons name="calendar-outline" size={getResponsiveSize(24)} color={colors.primary} />
+        {/* Time of Day */}
+        <View className="gap-2">
+          <Text className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
+            Time of Day
+          </Text>
+          <View className="flex-row gap-2">
+            {Object.entries(patterns.timeOfDay).map(([time, count]) => {
+              const isActive = time === patterns.bestTime.toLowerCase();
+              const timeLabels = {
+                morning: 'Morning',
+                afternoon: 'Afternoon',
+                evening: 'Evening',
+                night: 'Night',
+              };
+
+              return (
+                <View
+                  key={time}
+                  className={cn(
+                    'flex-1 items-center gap-0.5 rounded-2xl border border-border p-3',
+                    isActive ? 'bg-muted' : 'bg-background'
+                  )}>
+                  <Text className="text-lg font-bold text-foreground">{count}</Text>
+                  <Text className="text-[10px] text-muted-foreground">
+                    {timeLabels[time as keyof typeof timeLabels]}
+                  </Text>
+                </View>
+              );
+            })}
           </View>
-          <Text style={styles.insightValue}>{patterns.bestDay}</Text>
-          <Text style={styles.insightLabel}>Most Productive Day</Text>
         </View>
-        
-        <View style={styles.insightItem}>
-          <View style={styles.insightIcon}>
-            <Ionicons name="time-outline" size={getResponsiveSize(24)} color={colors.primary} />
+
+        <Separator />
+
+        {/* Key Insights */}
+        <View className="flex-row gap-3">
+          <View className="flex-1 items-center gap-2 rounded-2xl border border-border bg-background p-4">
+            <Icon as={Calendar} size={20} className="text-foreground" />
+            <Text className="text-base font-semibold text-foreground">{patterns.bestDay}</Text>
+            <Text className="text-center text-[10px] text-muted-foreground">
+              Most Productive Day
+            </Text>
           </View>
-          <Text style={styles.insightValue}>{patterns.bestTime}</Text>
-          <Text style={styles.insightLabel}>Best Time ({bestTimeCount} tasks)</Text>
+
+          <View className="flex-1 items-center gap-2 rounded-2xl border border-border bg-background p-4">
+            <Icon as={Clock} size={20} className="text-foreground" />
+            <Text className="text-base font-semibold text-foreground">{patterns.bestTime}</Text>
+            <Text className="text-center text-[10px] text-muted-foreground">
+              Best Time ({bestTimeCount} tasks)
+            </Text>
+          </View>
         </View>
-      </View>
-    </View>
+      </CardContent>
+    </Card>
   );
 };
 
-export default ProductivityPatterns; 
+export default ProductivityPatterns;

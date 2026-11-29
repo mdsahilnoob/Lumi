@@ -1,0 +1,10 @@
+appId: com.lumi.mobile
+name: Add a task
+---
+- launchApp
+- tapOn: "Tasks"
+- tapOn: "Call mom at 9pm"
+- inputText: "Buy milk"
+- tapOn:
+    id: "input-action"
+- assertVisible: "Buy milk"

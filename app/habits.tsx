@@ -1,32 +1,31 @@
 import {
-  View,
-  Text,
-  TouchableOpacity,
-  ScrollView,
-  SafeAreaView,
-  RefreshControl,
-  StatusBar,
+  Alert,
+  Keyboard,
+  KeyboardAvoidingView,
   LayoutAnimation,
   Platform,
+  Pressable,
+  RefreshControl,
+  ScrollView,
   UIManager,
-  TextInput,
-  Alert,
-  KeyboardAvoidingView,
-  Keyboard,
-  TouchableWithoutFeedback,
-  Modal,
+  View,
 } from 'react-native';
 import React from 'react';
 import { useRouter } from 'expo-router';
-import { Ionicons } from '@expo/vector-icons';
+import { ArrowLeft, ArrowUpDown, Archive, BarChart3, ChevronDown, ChevronUp, Flame, Plus, Target, Trophy } from '@/lib/icons';
 import { useHabitStore } from './store/habitStore';
-import { PASTEL_COLORS } from './store/habitStore';
-import { HabitHistory } from './components/HabitHistory';
 import type { Habit } from '@/utils/database';
 import { DateTime } from 'luxon';
-import { getResponsiveSize, getResponsiveHeight } from '../utils/responsive';
-import { useTheme } from '@/hooks/useTheme';
 import { clientTools } from '@/utils/tools';
+import { Screen, ScreenHeader, EmptyState } from '@/components/app/screen';
+import { IconButton } from '@/components/app/icon-button';
+import { Card } from '@/components/ui/card';
+import { Text } from '@/components/ui/text';
+import { Button } from '@/components/ui/button';
+import { Progress } from '@/components/ui/progress';
+import { Icon } from '@/components/ui/icon';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { cn } from '@/lib/utils';
 
 // Enable LayoutAnimation for Android
 if (Platform.OS === 'android') {
@@ -37,7 +36,6 @@ if (Platform.OS === 'android') {
 
 export default function Habits() {
   const router = useRouter();
-  const { colors, createThemedStyles, isDark } = useTheme();
   const [refreshing, setRefreshing] = React.useState(false);
   const [expandedHabitId, setExpandedHabitId] = React.useState<number | null>(null);
   const [editingHabitId, setEditingHabitId] = React.useState<number | null>(null);
@@ -50,14 +48,14 @@ export default function Habits() {
   const [editInModal, setEditInModal] = React.useState(false);
   const [modalEditTitle, setModalEditTitle] = React.useState('');
   const scrollViewRef = React.useRef<React.ComponentRef<typeof ScrollView>>(null);
-  const { 
-    habits, 
+  const {
+    habits,
     archivedHabits,
-    updateHabitProgress, 
-    refreshHabits, 
-    getWeekProgress, 
-    addHabit, 
-    deleteHabit, 
+    updateHabitProgress,
+    refreshHabits,
+    getWeekProgress,
+    addHabit,
+    deleteHabit,
     updateHabitColor,
     archiveHabit,
     unarchiveHabit,
@@ -119,24 +117,32 @@ export default function Habits() {
     }, []);
 
     return (
-      <View style={styles.progressContainer}>
-        {days.map((day, index) => (
-          <View key={index} style={styles.dayColumn}>
-            <Text style={[
-              styles.dayLabel,
-              (weekDates[index] === todayISO) && !progress[index] && styles.todayLabel,
-            ]}>{day}</Text>
-            <TouchableOpacity
-              onPress={() => onDayPress(weekDates[index])}
-              style={[
-                styles.circle,
-                progress[index] && { backgroundColor: habit.color, opacity: isDark ? 0.9 : 1 },
-                !progress[index] && { backgroundColor: colors.background }, // Light pink background for non-completed days
-                (weekDates[index] === todayISO) && !progress[index] && styles.todayCircle,
-              ]}
-            />
-          </View>
-        ))}
+      <View className="flex-row justify-between p-0.5">
+        {days.map((day, index) => {
+          const isToday = weekDates[index] === todayISO;
+          const isDone = progress[index];
+
+          return (
+            <View key={index} className="items-center">
+              <Text
+                className={cn(
+                  'mb-1 text-xs text-muted-foreground',
+                  isToday && !isDone && 'font-semibold text-foreground'
+                )}>
+                {day}
+              </Text>
+              <Pressable
+                onPress={() => onDayPress(weekDates[index])}
+                accessibilityLabel={`Toggle ${weekDates[index]}`}
+                className={cn(
+                  'size-9 rounded-full border border-border bg-background',
+                  isToday && !isDone && 'border-2 border-primary'
+                )}
+                style={isDone ? { backgroundColor: habit.color } : undefined}
+              />
+            </View>
+          );
+        })}
       </View>
     );
   };
@@ -182,7 +188,7 @@ export default function Habits() {
     try {
       const result = await clientTools.updateHabit({
         id: editingHabitId.toString(),
-        title: editHabitTitle.trim()
+        title: editHabitTitle.trim(),
       });
 
       if (result.success) {
@@ -264,7 +270,7 @@ export default function Habits() {
     try {
       const result = await clientTools.updateHabit({
         id: settingsModalHabitId.toString(),
-        title: modalEditTitle.trim()
+        title: modalEditTitle.trim(),
       });
 
       if (result.success) {
@@ -278,527 +284,202 @@ export default function Habits() {
     setSettingsModalHabitId(null);
   };
 
-  const styles = createThemedStyles(colors => ({
-    safeArea: {
-      flex: 1,
-      backgroundColor: colors.background,
-      paddingTop: getResponsiveHeight(28),
-      marginBottom: getResponsiveHeight(28),
-    },
-    header: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      paddingHorizontal: getResponsiveSize(24),
-      paddingTop: getResponsiveHeight(20),
-      paddingBottom: getResponsiveSize(10),
-      borderBottomWidth: 1,
-      borderBottomColor: colors.border,
-    },
-    backButton: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'flex-start',
-      gap: getResponsiveSize(12),
-    },
-    backText: {
-      fontSize: getResponsiveSize(24),
-      fontFamily: 'MonaSans-Medium',
-      color: colors.text,
-      marginBottom: getResponsiveSize(3),
-    },
-    analysisButton: {
-      padding: getResponsiveSize(4),
-    },
-    container: {
-      flex: 1,
-      paddingHorizontal: getResponsiveSize(20),
-      paddingTop: getResponsiveSize(24),
-    },
-    habitsList: {
-      flex: 1,
-    },
-    habitItem: {
-      marginBottom: getResponsiveSize(24),
-      padding: getResponsiveSize(16),
-      borderWidth: 1,
-      borderColor: colors.border,
-      borderRadius: getResponsiveSize(6),
-      backgroundColor: colors.card,
-    },
-    habitHeader: {
-      flexDirection: 'row',
-      justifyContent: 'space-between',
-      alignItems: 'center',
-      paddingBottom: getResponsiveSize(16),
-    },
-    habitHeaderActions: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: getResponsiveSize(12),
-    },
-    habitHeaderContent: {
-      flex: 1,
-      justifyContent: 'center',
-      minWidth: 0,
-    },
-    habitTitle: {
-      fontSize: getResponsiveSize(24),
-      fontFamily: 'MonaSans-Regular',
-      color: colors.text,
-    },
-    progressContainer: {
-      flexDirection: 'row',
-      justifyContent: 'space-between',
-      padding: getResponsiveSize(2),
-    },
-    dayColumn: {
-      alignItems: 'center',
-    },
-    dayLabel: {
-      fontSize: getResponsiveSize(12),
-      color: colors.textSecondary,
-      marginBottom: getResponsiveSize(4),
-    },
-    todayLabel: {
-      color: colors.primary,
-      fontFamily: 'MonaSans-SemiBold',
-      opacity: 0.75,
-    },
-    circle: {
-      width: getResponsiveSize(36),
-      height: getResponsiveSize(36),
-      borderRadius: getResponsiveSize(20),
-      borderWidth: 1,
-      borderColor: colors.border,
-    },
-    todayCircle: {
-      borderWidth: 2,
-      borderColor: colors.primary,
-      opacity: 0.45,
-    },
-    habitHistoryContainer: {
-      marginTop: getResponsiveSize(0),
-    },
-    addHabitContainer: {
-      marginTop: 0,
-      alignItems: 'center',
-      opacity: 0.4,
-    },
-    addHabitButton: {
-      padding: getResponsiveSize(12),
-    },
-    addHabitInputContainer: {
-      width: '100%',
-      padding: getResponsiveSize(24),
-      borderWidth: 1,
-      borderColor: colors.border,
-      backgroundColor: colors.card,
-      borderRadius: getResponsiveSize(12),
-      marginBottom: getResponsiveSize(24),
-    },
-    addHabitInput: {
-      fontSize: getResponsiveSize(18),
-      fontFamily: 'MonaSans-Medium',
-      color: colors.text,
-    },
+  const getWeeklyGoalProgress = (habit: Habit) => {
+    const completed = getWeekProgress(habit).filter(Boolean).length;
+    const goal = Math.min(7, Math.max(1, habit.goal_per_week ?? 7));
 
-    noHabitsContainer: {
-      flex: 1,
-      alignItems: 'center',
-      marginTop: getResponsiveHeight(100),
-      marginBottom: getResponsiveSize(24),
-    },
-    noHabitsText: {
-      fontSize: getResponsiveSize(16),
-      fontFamily: 'MonaSans-Regular',
-      color: colors.textSecondary,
-    },
-    editHabitInput: {
-      flex: 1,
-      fontSize: getResponsiveSize(24),
-      fontFamily: 'MonaSans-Regular',
-      color: colors.text,
-      borderWidth: 1,
-      borderColor: colors.primary,
-      borderRadius: getResponsiveSize(6),
-      paddingHorizontal: getResponsiveSize(8),
-      paddingVertical: getResponsiveSize(4),
-      backgroundColor: colors.background,
-      marginRight: getResponsiveSize(12),
-    },
-    bottomActions: {
-      flexDirection: 'row',
-      marginTop: getResponsiveSize(16),
-      paddingTop: getResponsiveSize(12),
-      borderTopWidth: 1,
-      borderTopColor: colors.border,
-    },
-    compactButton: {
-      flex: 1,
-      paddingHorizontal: getResponsiveSize(12),
-      paddingVertical: getResponsiveSize(8),
-      backgroundColor: 'transparent',
-    },
-    compactButtonWithDivider: {
-      flex: 1,
-      paddingHorizontal: getResponsiveSize(12),
-      paddingVertical: getResponsiveSize(8),
-      backgroundColor: 'transparent',
-      borderRightWidth: 1,
-      borderRightColor: colors.border,
-    },
-    compactButtonText: {
-      fontSize: getResponsiveSize(12),
-      fontFamily: 'MonaSans-Medium',
-      color: colors.text,
-      textAlign: 'center',
-    },
-    deleteText: {
-      color: colors.error || '#FF6B6B',
-    },
-    colorPickerContainer: {
-      flexDirection: 'row',
-      flexWrap: 'wrap',
-      gap: getResponsiveSize(8),
-      paddingTop: getResponsiveSize(12),
-    },
-    colorSwatch: {
-      width: getResponsiveSize(28),
-      height: getResponsiveSize(28),
-      borderRadius: getResponsiveSize(14),
-      borderWidth: 1,
-      borderColor: colors.border,
-    },
-    selectedSwatch: {
-      borderWidth: 2,
-      borderColor: colors.text,
-    },
-    modalOverlay: {
-      flex: 1,
-      backgroundColor: 'rgba(0, 0, 0, 0.5)',
-      justifyContent: 'flex-end',
-      zIndex: 1000,
-    },
-    modalContent: {
-      backgroundColor: colors.background,
-      paddingTop: getResponsiveSize(20),
-      paddingBottom: getResponsiveSize(60),
-      maxHeight: '80%',
-      width: '100%',
-      zIndex: 1000,
-      border: '2px solid red',
-      borderColor: 'red',
-    },
-    modalHeader: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      paddingHorizontal: getResponsiveSize(24),
-      paddingBottom: getResponsiveSize(16),
-      borderBottomWidth: 1,
-      borderBottomColor: colors.border,
-    },
-    modalTitle: {
-      fontSize: getResponsiveSize(20),
-      fontFamily: 'MonaSans-SemiBold',
-      color: colors.text,
-    },
-    modalOption: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      paddingHorizontal: getResponsiveSize(24),
-      paddingVertical: getResponsiveSize(16),
-      borderBottomWidth: 1,
-      borderBottomColor: colors.border,
-    },
-    modalOptionText: {
-      fontSize: getResponsiveSize(16),
-      fontFamily: 'MonaSans-Regular',
-      color: colors.text,
-      marginLeft: getResponsiveSize(12),
-    },
-    modalOptionDanger: {
-      color: colors.error || '#FF6B6B',
-    },
-    settingsIcon: {
-      padding: getResponsiveSize(4),
-    },
-    viewArchivedButton: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'center',
-      paddingVertical: getResponsiveSize(12),
-      marginTop: getResponsiveSize(8),
-      marginBottom: getResponsiveSize(16),
-      borderWidth: 1,
-      borderColor: colors.border,
-      borderRadius: getResponsiveSize(8),
-      opacity: 0.6,
-    },
-    viewArchivedText: {
-      fontSize: getResponsiveSize(14),
-      fontFamily: 'MonaSans-Medium',
-      color: colors.text,
-      marginLeft: getResponsiveSize(8),
-    },
-    archivedHabitItem: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      padding: getResponsiveSize(16),
-      borderBottomWidth: 1,
-      borderBottomColor: colors.border,
-    },
-    archivedHabitTitle: {
-      fontSize: getResponsiveSize(16),
-      fontFamily: 'MonaSans-Regular',
-      color: colors.text,
-      flex: 1,
-    },
-    unarchiveButton: {
-      paddingHorizontal: getResponsiveSize(12),
-      paddingVertical: getResponsiveSize(6),
-      backgroundColor: colors.primary || '#1890FF',
-      borderRadius: getResponsiveSize(6),
-    },
-    unarchiveButtonText: {
-      fontSize: getResponsiveSize(12),
-      fontFamily: 'MonaSans-Medium',
-      color: colors.background,
-    },
-    reorderButtons: {
-      flexDirection: 'row',
-      gap: getResponsiveSize(8),
-    },
-    reorderButton: {
-      padding: getResponsiveSize(4),
-    },
-    reorderModeHabitItem: {
-      marginBottom: getResponsiveSize(16),
-      padding: getResponsiveSize(16),
-      borderWidth: 1,
-      borderColor: colors.border,
-      borderRadius: getResponsiveSize(6),
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-    },
-    headerActions: {
-      flexDirection: 'row',
-      gap: getResponsiveSize(12),
-    },
-    modalEditInput: {
-      fontSize: getResponsiveSize(16),
-      fontFamily: 'MonaSans-Regular',
-      color: colors.text,
-      borderWidth: 1,
-      borderColor: colors.primary,
-      borderRadius: getResponsiveSize(6),
-      paddingHorizontal: getResponsiveSize(16),
-      paddingVertical: getResponsiveSize(12),
-      marginHorizontal: getResponsiveSize(24),
-      marginTop: getResponsiveSize(8),
-      backgroundColor: colors.card,
-    },
-    modalEditActions: {
-      flexDirection: 'row',
-      gap: getResponsiveSize(12),
-      paddingHorizontal: getResponsiveSize(24),
-      paddingTop: getResponsiveSize(12),
-      paddingBottom: getResponsiveSize(8),
-    },
-    modalEditButton: {
-      flex: 1,
-      paddingVertical: getResponsiveSize(10),
-      borderRadius: getResponsiveSize(6),
-      alignItems: 'center',
-    },
-    modalEditButtonSave: {
-      backgroundColor: colors.primary,
-    },
-    modalEditButtonCancel: {
-      backgroundColor: colors.border,
-    },
-    modalEditButtonText: {
-      fontSize: getResponsiveSize(14),
-      fontFamily: 'MonaSans-Medium',
-    },
-    modalEditButtonTextSave: {
-      color: colors.background,
-    },
-    modalEditButtonTextCancel: {
-      color: colors.text,
-    },
-    archivedScrollView: {
-      paddingBottom: getResponsiveSize(24),
-    },
-  }));
+    return {
+      completed,
+      goal,
+      percent: Math.min(100, Math.round((completed / goal) * 100)),
+      reached: completed >= goal,
+    };
+  };
 
   return (
-    <TouchableWithoutFeedback 
-      onPress={handleOutsidePress}
-      disabled={editingHabitId === null}>
-      <SafeAreaView style={styles.safeArea}>
-        <StatusBar barStyle={colors.statusBarStyle} />
-        <View style={styles.header}>
-          <TouchableOpacity onPress={() => router.push('/')} style={styles.backButton}>
-            <Ionicons name="arrow-back" size={getResponsiveSize(28)} color={colors.text} />
-              <Text style={styles.backText}>Streaks</Text>
-          </TouchableOpacity>
-          <View style={styles.headerActions}>
-            {isReorderMode ? (
-              <TouchableOpacity onPress={handleSaveReorder} style={styles.analysisButton}>
-                <Text style={[styles.backText, { fontSize: getResponsiveSize(16) }]}>Done</Text>
-              </TouchableOpacity>
-            ) : (
-              <>
-                <TouchableOpacity onPress={handleEnterReorderMode} style={styles.analysisButton}>
-                  <Ionicons name="swap-vertical-outline" size={getResponsiveSize(28)} color={colors.text} />
-                </TouchableOpacity>
-                <TouchableOpacity onPress={() => router.push('/habits-analysis')} style={styles.analysisButton}>
-                  <Ionicons name="analytics-outline" size={getResponsiveSize(28)} color={colors.text} />
-                </TouchableOpacity>
-              </>
-            )}
-          </View>
-        </View>
-        <KeyboardAvoidingView 
-          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-          style={styles.container}
-          keyboardVerticalOffset={Platform.OS === 'ios' ? 0 : 0}>
-        <ScrollView
-          ref={scrollViewRef}
-          style={styles.habitsList}
-          showsVerticalScrollIndicator={false}
-          refreshControl={
-            <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.text} />
-          }>
-
-          {habits.length === 0 && (
-            <View style={styles.noHabitsContainer}>
-              <Text style={styles.noHabitsText}>No streaks yet.</Text>
-              <Text style={styles.noHabitsText}>Start a new streak.</Text>
-            </View>
-          )}
-
-          {isReorderMode ? (
-            // Reorder Mode
-            reorderedHabits.map((habit, index) => (
-              <View key={habit.id} style={styles.reorderModeHabitItem}>
-                <Text style={styles.habitTitle}>{habit.title}</Text>
-                <View style={styles.reorderButtons}>
-                  <TouchableOpacity
-                    onPress={() => moveHabitUp(index)}
-                    style={styles.reorderButton}
-                    disabled={index === 0}>
-                    <Ionicons 
-                      name="arrow-up" 
-                      size={getResponsiveSize(24)} 
-                      color={index === 0 ? colors.textTertiary : colors.text} 
-                    />
-                  </TouchableOpacity>
-                  <TouchableOpacity
-                    onPress={() => moveHabitDown(index)}
-                    style={styles.reorderButton}
-                    disabled={index === reorderedHabits.length - 1}>
-                    <Ionicons 
-                      name="arrow-down" 
-                      size={getResponsiveSize(24)} 
-                      color={index === reorderedHabits.length - 1 ? colors.textTertiary : colors.text} 
-                    />
-                  </TouchableOpacity>
-                </View>
-              </View>
-            ))
+    <Screen>
+      <ScreenHeader
+        title="Streaks"
+        left={
+          <IconButton icon={ArrowLeft} label="Back" onPress={() => router.push('/')} />
+        }
+        right={
+          isReorderMode ? (
+            <Button
+              size="sm"
+              variant="ghost"
+              className="rounded-full"
+              onPress={handleSaveReorder}>
+              <Text>Done</Text>
+            </Button>
           ) : (
-            // Normal Mode
-            habits.map(habit => (
-              <View key={habit.id} style={styles.habitItem}>
-                <TouchableOpacity
-                  onPress={() => habit.id && !isReorderMode && router.push(`/habit/${habit.id}`)}
-                  style={styles.habitHeader}
-                  disabled={isReorderMode}>
-                  <View style={styles.habitHeaderContent}>
-                    <Text style={styles.habitTitle}>{habit.title}</Text>
+            <>
+              <IconButton icon={ArrowUpDown} label="Reorder streaks" onPress={handleEnterReorderMode} />
+              <IconButton
+                icon={BarChart3}
+                label="Streak analysis"
+                onPress={() => router.push('/habits-analysis')}
+              />
+            </>
+          )
+        }
+      />
+
+      <KeyboardAvoidingView
+        className="flex-1"
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        keyboardVerticalOffset={Platform.OS === 'ios' ? 0 : 0}>
+        <Pressable
+          onPress={handleOutsidePress}
+          disabled={editingHabitId === null}
+          className="flex-1 px-5 pt-2">
+          <ScrollView
+            ref={scrollViewRef}
+            className="flex-1"
+            showsVerticalScrollIndicator={false}
+            refreshControl={
+              <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor="#71717a" />
+            }
+            contentContainerStyle={{ paddingBottom: 40 }}>
+            {habits.length === 0 && (
+              <EmptyState
+                icon={Flame}
+                title="No streaks yet."
+                description="Start a new streak."
+              />
+            )}
+
+            {isReorderMode ? (
+              // Reorder Mode
+              reorderedHabits.map((habit, index) => (
+                <Card
+                  key={habit.id}
+                  className="mb-3 flex-row items-center justify-between gap-2 rounded-2xl p-4">
+                  <Text className="flex-1 text-base" numberOfLines={1}>
+                    {habit.title}
+                  </Text>
+                  <View className="flex-row items-center gap-1">
+                    <Button
+                      size="icon"
+                      variant="ghost"
+                      className="rounded-full"
+                      disabled={index === 0}
+                      onPress={() => moveHabitUp(index)}
+                      accessibilityLabel={`Move ${habit.title} up`}>
+                      <Icon as={ChevronUp} size={22} />
+                    </Button>
+                    <Button
+                      size="icon"
+                      variant="ghost"
+                      className="rounded-full"
+                      disabled={index === reorderedHabits.length - 1}
+                      onPress={() => moveHabitDown(index)}
+                      accessibilityLabel={`Move ${habit.title} down`}>
+                      <Icon as={ChevronDown} size={22} />
+                    </Button>
                   </View>
-                  <View style={styles.habitHeaderActions} />
-                </TouchableOpacity>
+                </Card>
+              ))
+            ) : (
+              // Normal Mode
+              habits.map(habit => {
+                const weekly = getWeeklyGoalProgress(habit);
 
-                <ProgressCircles habit={habit} onDayPress={date => handleDayPress(habit, date)} />
+                return (
+                  <Card key={habit.id} className="mb-4 gap-3 rounded-2xl p-4">
+                    <Pressable
+                      onPress={() => habit.id && !isReorderMode && router.push(`/habit/${habit.id}`)}
+                      disabled={isReorderMode}
+                      className="flex-row items-center justify-between">
+                      <Text className="flex-1 text-2xl" numberOfLines={1}>
+                        {habit.title}
+                      </Text>
+                    </Pressable>
+
+                    <View className="gap-1.5">
+                      <View className="flex-row items-center justify-between">
+                        <View className="flex-row items-center gap-1.5">
+                          <Icon
+                            as={weekly.reached ? Trophy : Target}
+                            size={14}
+                            className="text-muted-foreground"
+                          />
+                          <Text className="text-xs text-muted-foreground">
+                            {weekly.completed}/{weekly.goal} this week
+                          </Text>
+                        </View>
+                        <Text className="text-xs font-medium text-muted-foreground">
+                          {weekly.percent}%
+                        </Text>
+                      </View>
+                      <Progress value={weekly.percent} className="h-1.5" />
+                    </View>
+
+                    <ProgressCircles habit={habit} onDayPress={date => handleDayPress(habit, date)} />
+                  </Card>
+                );
+              })
+            )}
+
+            {/* View Archived Button */}
+            {!isReorderMode && (
+              <Button
+                variant="outline"
+                className="mt-1 rounded-full opacity-60"
+                onPress={handleOpenArchivedModal}>
+                <Icon as={Archive} size={18} />
+                <Text>View Archived ({archivedHabits.length})</Text>
+              </Button>
+            )}
+
+            {/* Add Habit Icon at the end */}
+            {!isReorderMode && (
+              <View className="mt-2 items-center opacity-40">
+                <Button
+                  size="icon"
+                  variant="ghost"
+                  className="size-14 rounded-full"
+                  onPress={() => router.push('/habits/new')}
+                  accessibilityLabel="New streak">
+                  <Icon as={Plus} size={32} />
+                </Button>
               </View>
-            ))
-          )}
-
-          {/* View Archived Button */}
-          {!isReorderMode && (
-            <TouchableOpacity
-              style={styles.viewArchivedButton}
-              onPress={handleOpenArchivedModal}>
-              <Ionicons name="archive-outline" size={getResponsiveSize(20)} color={colors.text} />
-              <Text style={styles.viewArchivedText}>View Archived ({archivedHabits.length})</Text>
-            </TouchableOpacity>
-          )}
-
-          {/* Add Habit Icon at the end */}
-          {!isReorderMode && (
-            <View style={styles.addHabitContainer}>
-              <TouchableOpacity
-                style={styles.addHabitButton}
-                onPress={() => router.push('/habits/new')}>
-                <Ionicons name="add-circle-outline" size={getResponsiveSize(32)} color={colors.text} />
-              </TouchableOpacity>
-            </View>
-          )}
-
-        </ScrollView>
+            )}
+          </ScrollView>
+        </Pressable>
       </KeyboardAvoidingView>
 
-      {/* Settings moved to dedicated detail page */}
-
       {/* Archived Habits Modal */}
-      <Modal
-        visible={showArchivedModal}
-        transparent
-        animationType="slide"
-        onRequestClose={() => setShowArchivedModal(false)}>
-        <TouchableWithoutFeedback onPress={() => setShowArchivedModal(false)}>
-          <View style={styles.modalOverlay}>
-            <TouchableWithoutFeedback onPress={(e) => e.stopPropagation()}>
-              <View style={styles.modalContent}>
-                <View style={styles.modalHeader}>
-                  <Text style={styles.modalTitle}>Archived Habits</Text>
-                  <TouchableOpacity onPress={() => setShowArchivedModal(false)}>
-                    <Ionicons name="close" size={getResponsiveSize(24)} color={colors.text} />
-                  </TouchableOpacity>
+      <Dialog open={showArchivedModal} onOpenChange={setShowArchivedModal}>
+        <DialogContent className="gap-4 rounded-2xl">
+          <DialogHeader>
+            <DialogTitle>Archived Habits</DialogTitle>
+          </DialogHeader>
+
+          <ScrollView className="max-h-96">
+            {archivedHabits.length === 0 ? (
+              <Text className="py-6 text-center text-sm text-muted-foreground">
+                No archived habits
+              </Text>
+            ) : (
+              archivedHabits.map(habit => (
+                <View
+                  key={habit.id}
+                  className="flex-row items-center justify-between gap-3 border-b border-border py-3">
+                  <Text className="flex-1 text-base">{habit.title}</Text>
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    className="rounded-full"
+                    onPress={() => habit.id && handleUnarchiveHabit(habit.id)}>
+                    <Text>Unarchive</Text>
+                  </Button>
                 </View>
-                
-                <ScrollView 
-                  style={{ maxHeight: getResponsiveHeight(400) }}
-                  contentContainerStyle={styles.archivedScrollView}>
-                  {archivedHabits.length === 0 ? (
-                    <View style={{ padding: getResponsiveSize(24), alignItems: 'center' }}>
-                      <Text style={styles.noHabitsText}>No archived habits</Text>
-                    </View>
-                  ) : (
-                    archivedHabits.map(habit => (
-                      <View key={habit.id} style={styles.archivedHabitItem}>
-                        <Text style={styles.archivedHabitTitle}>{habit.title}</Text>
-                        <TouchableOpacity
-                          style={styles.unarchiveButton}
-                          onPress={() => habit.id && handleUnarchiveHabit(habit.id)}>
-                          <Text style={styles.unarchiveButtonText}>Unarchive</Text>
-                        </TouchableOpacity>
-                      </View>
-                    ))
-                  )}
-                </ScrollView>
-              </View>
-            </TouchableWithoutFeedback>
-          </View>
-        </TouchableWithoutFeedback>
-      </Modal>
-    </SafeAreaView>
-    </TouchableWithoutFeedback>
+              ))
+            )}
+          </ScrollView>
+        </DialogContent>
+      </Dialog>
+    </Screen>
   );
 }

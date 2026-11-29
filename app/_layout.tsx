@@ -5,7 +5,7 @@ import { StatusBar } from 'expo-status-bar';
 import React, { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
-import { useColorScheme } from 'nativewind';
+import { useColorScheme, vars } from 'nativewind';
 import { PortalHost } from '@rn-primitives/portal';
 import { ThemeProvider } from 'expo-router/react-navigation';
 import '../global.css';
@@ -13,9 +13,12 @@ import { db } from '../utils/database';
 import { Slot } from 'expo-router';
 import { useUserStore } from './store/userStore';
 import { useThemeStore } from './store/themeStore';
+import { useAccentStore, ACCENTS } from './store/accentStore';
 import { NAV_THEME } from '../lib/theme';
 import { configureBackgroundFetch } from '../utils/backgroundTasks';
-import notifee from '@notifee/react-native';
+import { handleNotificationAction } from '../utils/notificationActions';
+import { useTaskStore } from './store/taskStore';
+import notifee, { EventType } from '@notifee/react-native';
 import { UpdateModal } from './components/ReleaseNotesModal';
 import { checkForAppUpdate, UpdateInfo } from '../utils/versionChecker';
 import { ReflectionReminderService } from '../utils/reflectionReminder';
@@ -92,7 +95,17 @@ const setupNotificationChannelsIfPermitted = async () => {
 export default function RootLayout() {
   const { initializeUser, isLoading } = useUserStore();
   const { initializeTheme, mode } = useThemeStore();
+  const { accent } = useAccentStore();
   const { colorScheme, setColorScheme } = useColorScheme();
+  const accentStyle = React.useMemo(() => {
+    const preset = ACCENTS[accent];
+    if (!preset) return undefined;
+    const palette = colorScheme === 'dark' ? preset.dark : preset.light;
+    return vars({
+      '--primary': palette.primary,
+      '--ring': palette.ring,
+    });
+  }, [accent, colorScheme]);
   const [loaded] = useFonts({
     'MonaSans-Regular': require('../assets/fonts/MonaSans-Regular.ttf'),
     'MonaSans-Medium': require('../assets/fonts/MonaSans-Medium.ttf'),
@@ -103,6 +116,20 @@ export default function RootLayout() {
   useEffect(() => {
     setColorScheme(mode);
   }, [mode, setColorScheme]);
+
+  useEffect(() => {
+    return notifee.onForegroundEvent(({ type, detail }) => {
+      if (type !== EventType.ACTION_PRESS) return;
+
+      handleNotificationAction(detail.pressAction?.id, detail.notification?.id)
+        .then(handled => {
+          if (handled) {
+            useTaskStore.getState().refreshTasks();
+          }
+        })
+        .catch(error => console.error('Notification action failed:', error));
+    });
+  }, []);
 
   useEffect(() => {
     initializeUser();
@@ -140,7 +167,7 @@ export default function RootLayout() {
   return (
     <ThemeProvider value={NAV_THEME[colorScheme ?? 'light']}>
       <GestureHandlerRootView style={{ flex: 1 }}>
-        <View className="flex-1 bg-background">
+        <View className="flex-1 bg-background" style={accentStyle}>
           <NavigatorContent />
           <PortalHost />
         </View>

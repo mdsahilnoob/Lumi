@@ -1,28 +1,30 @@
-import {
-  View,
-  Text,
-  TouchableOpacity,
-  ScrollView,
-  SafeAreaView,
-  StatusBar,
-  RefreshControl,
-  Dimensions,
-} from 'react-native';
+import { Pressable, RefreshControl, ScrollView, View } from 'react-native';
 import React from 'react';
 import { useRouter } from 'expo-router';
-import { Ionicons } from '@expo/vector-icons';
+import { ArrowLeft } from '@/lib/icons';
 import { useHabitStore } from './store/habitStore';
-import { getResponsiveSize, getResponsiveHeight } from '../utils/responsive';
-import { useTheme } from '@/hooks/useTheme';
+import { Screen, ScreenHeader, SectionTitle } from '@/components/app/screen';
+import { IconButton } from '@/components/app/icon-button';
+import { Text } from '@/components/ui/text';
+import { Button } from '@/components/ui/button';
 import { HabitHeatmap } from './components/HabitHeatmap';
+import { cn } from '@/lib/utils';
+
+const VIEW_MODES = [
+  { key: 'dots', label: 'Dots' },
+  { key: 'stripes', label: 'Stripes' },
+  { key: 'intensity', label: 'Intensity' },
+  { key: 'blend', label: 'Blend' },
+] as const;
+
+type ViewMode = (typeof VIEW_MODES)[number]['key'];
 
 export default function HabitsAnalysis() {
   const router = useRouter();
-  const { colors, createThemedStyles } = useTheme();
   const [refreshing, setRefreshing] = React.useState(false);
   const [selectedHabits, setSelectedHabits] = React.useState<number[]>([]);
   const { habits, refreshHabits } = useHabitStore();
-  const [viewMode, setViewMode] = React.useState<'stripes' | 'blend' | 'dots' | 'intensity'>('dots');
+  const [viewMode, setViewMode] = React.useState<ViewMode>('dots');
 
   const onRefresh = React.useCallback(async () => {
     setRefreshing(true);
@@ -45,170 +47,80 @@ export default function HabitsAnalysis() {
     }
   }, [habits]);
 
-  const styles = createThemedStyles(colors => ({
-    safeArea: {
-      flex: 1,
-      backgroundColor: colors.background,
-      paddingTop: getResponsiveHeight(28),
-      marginBottom: getResponsiveHeight(28),
-    },
-    header: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      paddingHorizontal: getResponsiveSize(24),
-      paddingTop: getResponsiveHeight(20),
-      paddingBottom: getResponsiveSize(10),
-      borderBottomWidth: 1,
-      borderBottomColor: colors.border,
-    },
-    backButton: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'flex-start',
-      gap: getResponsiveSize(12),
-    },
-    backText: {
-      fontSize: getResponsiveSize(24),
-      fontFamily: 'MonaSans-Medium',
-      color: colors.text,
-      marginBottom: getResponsiveSize(3),
-    },
-    container: {
-      flex: 1,
-      paddingHorizontal: getResponsiveSize(20),
-      paddingTop: getResponsiveSize(24),
-    },
-    content: {
-      flex: 1,
-    },
-    habitFilterContainer: {
-      marginBottom: getResponsiveSize(24),
-    },
-    viewModeContainer: {
-      marginBottom: getResponsiveSize(16),
-      flexDirection: 'row',
-      backgroundColor: colors.card,
-      borderRadius: getResponsiveSize(8),
-      padding: getResponsiveSize(4),
-      borderWidth: 1,
-      borderColor: colors.border,
-    },
-    viewModeButton: {
-      flex: 1,
-      paddingVertical: getResponsiveSize(10),
-      borderRadius: getResponsiveSize(6),
-      alignItems: 'center',
-    },
-    viewModeButtonActive: {
-      backgroundColor: colors.primary,
-    },
-    viewModeText: {
-      fontSize: getResponsiveSize(14),
-      fontFamily: 'MonaSans-Medium',
-      color: colors.textSecondary,
-    },
-    viewModeTextActive: {
-      color: colors.background,
-    },
-    habitFilterTitle: {
-      fontSize: getResponsiveSize(18),
-      fontFamily: 'MonaSans-Medium',
-      color: colors.text,
-      marginBottom: getResponsiveSize(12),
-    },
-    habitFilterList: {
-      flexDirection: 'row',
-      flexWrap: 'wrap',
-      gap: getResponsiveSize(8),
-    },
-    habitFilterItem: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      paddingHorizontal: getResponsiveSize(12),
-      paddingVertical: getResponsiveSize(6),
-      borderRadius: getResponsiveSize(16),
-      borderWidth: 1,
-      borderColor: colors.border,
-      backgroundColor: colors.card,
-    },
-    habitFilterItemSelected: {
-      borderColor: colors.primary,
-      backgroundColor: colors.primary,
-    },
-    habitFilterText: {
-      fontSize: getResponsiveSize(14),
-      fontFamily: 'MonaSans-Regular',
-      color: colors.text,
-      marginLeft: getResponsiveSize(6),
-    },
-    habitFilterTextSelected: {
-      color: colors.background,
-    },
-    heatmapContainer: {
-      marginTop: getResponsiveSize(8),
-      marginBottom: getResponsiveSize(80),
-    },
-  }));
-
   const toggleHabitSelection = (habitId: number) => {
-    setSelectedHabits(prev => 
-      prev.includes(habitId) 
-        ? prev.filter(id => id !== habitId)
-        : [...prev, habitId]
+    setSelectedHabits(prev =>
+      prev.includes(habitId) ? prev.filter(id => id !== habitId) : [...prev, habitId]
     );
   };
 
   return (
-    <SafeAreaView style={styles.safeArea}>
-      <StatusBar barStyle={colors.statusBarStyle} />
-      <View style={styles.header}>
-        <TouchableOpacity onPress={() => router.push('/habits')} style={styles.backButton}>
-          <Ionicons name="arrow-back" size={getResponsiveSize(28)} color={colors.text} />
-          <Text style={styles.backText}>Analysis</Text>
-        </TouchableOpacity>
-      </View>
+    <Screen>
+      <ScreenHeader
+        title="Analysis"
+        left={
+          <IconButton icon={ArrowLeft} label="Back" onPress={() => router.push('/habits')} />
+        }
+      />
+
       <ScrollView
-        style={styles.container}
+        className="flex-1 px-5"
         showsVerticalScrollIndicator={false}
         refreshControl={
-          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.text} />
-        }>
-        <View style={styles.content}>
-          {/* Heatmap */}
-          <View style={styles.heatmapContainer}>
-            {/* View mode selector */}
-            <View style={styles.viewModeContainer}>
-              {[
-                { key: 'dots', label: 'Dots' },
-                { key: 'stripes', label: 'Stripes' },
-                { key: 'intensity', label: 'Intensity' },
-                { key: 'blend', label: 'Blend' },
-              ].map((m) => (
-                <TouchableOpacity
-                  key={m.key}
-                  style={[
-                    styles.viewModeButton,
-                    viewMode === m.key && styles.viewModeButtonActive,
-                  ]}
-                  onPress={() => setViewMode(m.key as any)}
-                >
-                  <Text
-                    style={[
-                      styles.viewModeText,
-                      viewMode === m.key && styles.viewModeTextActive,
-                    ]}
-                  >
-                    {m.label}
-                  </Text>
-                </TouchableOpacity>
-              ))}
-            </View>
+          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor="#71717a" />
+        }
+        contentContainerStyle={{ paddingBottom: 40 }}>
+        {/* View mode selector */}
+        <View className="mb-4 flex-row rounded-full bg-muted p-1">
+          {VIEW_MODES.map(mode => (
+            <Button
+              key={mode.key}
+              size="sm"
+              variant={viewMode === mode.key ? 'default' : 'ghost'}
+              className="flex-1 rounded-full"
+              onPress={() => setViewMode(mode.key)}>
+              <Text>{mode.label}</Text>
+            </Button>
+          ))}
+        </View>
 
-            <HabitHeatmap habits={habits} selectedHabits={selectedHabits} viewMode={viewMode} />
+        {/* Habit filter */}
+        {habits.length > 0 ? (
+          <View className="mb-4">
+            <SectionTitle className="mt-0 px-0">Streaks</SectionTitle>
+            <View className="flex-row flex-wrap gap-2">
+              {habits.map(habit => {
+                const selected = selectedHabits.includes(habit.id!);
+                return (
+                  <Pressable
+                    key={habit.id}
+                    onPress={() => toggleHabitSelection(habit.id!)}
+                    accessibilityLabel={`Toggle ${habit.title}`}
+                    className={cn(
+                      'flex-row items-center gap-1.5 rounded-full border px-3 py-1.5',
+                      selected ? 'border-primary bg-primary' : 'border-border bg-card'
+                    )}>
+                    <View
+                      className="size-2.5 rounded-full"
+                      style={{ backgroundColor: habit.color }}
+                    />
+                    <Text
+                      className={cn(
+                        'text-sm',
+                        selected ? 'text-primary-foreground' : 'text-foreground'
+                      )}>
+                      {habit.title}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
           </View>
+        ) : null}
+
+        <View className="mb-20 mt-2">
+          <HabitHeatmap habits={habits} selectedHabits={selectedHabits} viewMode={viewMode} />
         </View>
       </ScrollView>
-    </SafeAreaView>
+    </Screen>
   );
-} 
+}

@@ -10,6 +10,7 @@
     "test": "jest",
     "test:watch": "jest --watch",
     "test:ci": "jest --ci --coverage",
+    "e2e": "maestro test .maestro",
     "lint": "expo lint"
   },
   "jest": {
@@ -43,9 +44,28 @@
     ],
     "testTimeout": 15000
   },
+  "expo": {
+    "doctor": {
+      "reactNativeDirectoryCheck": {
+        "enabled": true,
+        "exclude": [
+          "react-native-sqlite-storage",
+          "react-native-version-check",
+          "@notifee/react-native",
+          "@brighthustle/react-native-usage-stats-manager"
+        ],
+        "listUnknownPackages": false
+      },
+      "appConfigFieldsNotSyncedCheck": {
+        "enabled": false
+      }
+    }
+  },
   "dependencies": {
     "@brighthustle/react-native-usage-stats-manager": "^0.1.5",
     "@expo/vector-icons": "^15.0.2",
+    "@noble/ciphers": "^1.3.0",
+    "@noble/hashes": "^1.8.0",
     "@notifee/react-native": "^9.1.8",
     "@react-native-async-storage/async-storage": "2.2.0",
     "@rn-primitives/avatar": "^1.5.2",
@@ -71,6 +91,8 @@
     "expo": "^58.1.0",
     "expo-build-properties": "~58.0.12",
     "expo-constants": "~58.0.16",
+    "expo-crypto": "~58.0.9",
+    "expo-document-picker": "~58.0.5",
     "expo-font": "~58.0.12",
     "expo-haptics": "~58.0.8",
     "expo-linking": "~58.0.17",

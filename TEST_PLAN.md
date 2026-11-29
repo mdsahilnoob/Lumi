@@ -66,11 +66,14 @@ known defects listed in §8 remain documented and ticketed.
 | Stores | `__tests__/store/*.test.ts` | task, habit, memory, reflection, recurring, usage, user, theme, message |
 | Hooks | `__tests__/hooks/*.test.tsx` | `useTheme`, `useVoiceRecognition` permissions/events |
 | Components | `__tests__/components/*.test.tsx` | all 14 shared components, including gestures, calendar, charts, modal |
-| Screens | `__tests__/screens/routes.test.tsx` | smoke tests for 13 routes (onboarding branch covered separately) |
+| Screens | `__tests__/screens/routes.test.tsx` | smoke tests for 17 routes (onboarding branch covered separately, search/weekly/backup/quick-capture included) |
+| Backup & restore | `__tests__/utils/exportImport.test.ts` | JSON/CSV export, AES encryption, restore, notification rescheduling |
+| Notification actions | `__tests__/utils/notificationActions.test.ts` | Done / Snooze 10 min handling |
+| Localization | `__tests__/utils/i18n.test.ts` | English/Hindi strings and interpolation |
 
-Current run: **35 suites / 277 tests**. Statement coverage: **57.7% overall**
-(stores 93%, components 75%, hooks 71%, utils 69%). The remaining uncovered code
-is native shell/config and the legacy screens still being converted.
+Current run: **38 suites / 307 tests**. Statement coverage: **57%+** (run
+`npm run test:ci` for the exact table). The remaining uncovered code is native
+shell/config and UI branches that require a device.
 
 Pass/fail legend: **P0** blocks release, **P1** must fix next release, **P2** polish.
 
@@ -146,7 +149,7 @@ Pass/fail legend: **P0** blocks release, **P1** must fix next release, **P2** po
 | NOT-01 | P0 | Fresh install | Create first task with a reminder | Permission requested once; on grant, reminder scheduled |
 | NOT-02 | P0 | Permission denied | Create task with reminder | Clear error shown; task is not silently lost |
 | NOT-03 | P0 | Reminder 2 min ahead | Lock device, wait | Notification arrives within ±1 min with correct title/body |
-| NOT-04 | P1 | Reminder 2 min ahead | Force-stop app before trigger | Notification still arrives *(current implementation likely fails; see DEF-07)* |
+| NOT-04 | P1 | Reminder 2 min ahead | Force-stop app before trigger | Notification still arrives (headless task registered; device verify) |
 | NOT-05 | P1 | Reminder pending | Reboot device | Trigger survives reboot (Notifee boot receiver) |
 | NOT-06 | P1 | Reminder pending | Enable Do Not Disturb | Notification is delivered but silenced per OS policy |
 | NOT-07 | P1 | Battery saver on | Wait for trigger | Exact alarm still fires; no delay beyond 1 min |
@@ -284,7 +287,7 @@ Pass/fail legend: **P0** blocks release, **P1** must fix next release, **P2** po
 | DEF-06 | Android backup exposes DB | **Fixed** — `allowBackup: false` |
 | DEF-07 | Headless background fetch not registered | **Fixed** — root `index.js` registers the headless task |
 | DEF-08 | Release keystore + password committed | **Mitigated** — key untracked/gitignored; **rotate the upload key** |
-| DEF-09 | No accessibility labels | **Partial** — new UI ships labels; legacy screens pending migration |
+| DEF-09 | No accessibility labels | **Partial** - new UI ships labels; device TalkBack audit remains |
 | DEF-10 | Unused dangerous permissions | **Fixed** — `blockedPermissions` |
 | DEF-11 | Update modal re-appeared after "Maybe Later" | **Fixed** — dismissed version is respected |
 | DEF-12 | Memory updates nulled columns via `undefined` | **Fixed** — only defined fields are written |

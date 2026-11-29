@@ -1,0 +1,13 @@
+appId: com.lumi.mobile
+name: Complete a task
+---
+- launchApp
+- tapOn: "Tasks"
+- tapOn: "Call mom at 9pm"
+- inputText: "Drink water"
+- tapOn:
+    id: "input-action"
+- assertVisible: "Drink water"
+- tapOn:
+    id: "toggle-item-.*"
+- assertVisible: "Mark Drink water as not done"

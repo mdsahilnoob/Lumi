@@ -35,6 +35,10 @@ import NewHabitScreen from '@/app/habits/new';
 import DetailsScreen from '@/app/details';
 import HabitDetailScreen from '@/app/habit/[id]';
 import ReflectionDetailScreen from '@/app/reflection/[id]';
+import SearchScreen from '@/app/search';
+import WeeklyReviewScreen from '@/app/weekly-review';
+import BackupScreen from '@/app/backup';
+import QuickCaptureScreen from '@/app/quick-capture';
 
 import { useUserStore } from '@/app/store/userStore';
 import { useTaskStore } from '@/app/store/taskStore';
@@ -168,5 +172,34 @@ describe('route smoke tests', () => {
     const { getByText } = await render(wrap(<ReflectionDetailScreen />));
 
     expect(getByText('Reflection not found')).toBeTruthy();
+  });
+
+  it('renders search', async () => {
+    const { getByText } = await render(wrap(<SearchScreen />));
+
+    expect(getByText('Search')).toBeTruthy();
+    expect(getByText('Search everything')).toBeTruthy();
+  });
+
+  it('renders the weekly review', async () => {
+    const { getByText } = await render(wrap(<WeeklyReviewScreen />));
+
+    expect(getByText('Weekly review')).toBeTruthy();
+    expect(getByText('This week')).toBeTruthy();
+  });
+
+  it('renders backup and restore', async () => {
+    const { getByText } = await render(wrap(<BackupScreen />));
+
+    expect(getByText('Backup & restore')).toBeTruthy();
+    expect(getByText('Export JSON')).toBeTruthy();
+    expect(getByText('Import backup')).toBeTruthy();
+  });
+
+  it('renders quick capture', async () => {
+    const { getByText, getByPlaceholderText } = await render(wrap(<QuickCaptureScreen />));
+
+    expect(getByText('Quick capture')).toBeTruthy();
+    expect(getByPlaceholderText('Call mom tomorrow at 5pm')).toBeTruthy();
   });
 });

@@ -1,0 +1,10 @@
+appId: com.lumi.mobile
+name: Add a habit
+---
+- launchApp
+- tapOn: "Streaks"
+- tapOn: "New streak"
+- tapOn: "e.g., Reading"
+- inputText: "Read 10 pages"
+- tapOn: "Create"
+- assertVisible: "Read 10 pages"

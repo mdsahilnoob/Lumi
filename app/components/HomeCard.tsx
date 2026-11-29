@@ -11,6 +11,7 @@ type HomeCardProps = {
   icon: LucideIcon;
   onPress: () => void;
   disabled?: boolean;
+  subtitle?: string;
 };
 
 const getSubtitle = (title: string) => {
@@ -21,7 +22,7 @@ const getSubtitle = (title: string) => {
   return undefined;
 };
 
-export default function HomeCard({ title, icon, onPress, disabled }: HomeCardProps) {
+export default function HomeCard({ title, icon, onPress, disabled, subtitle }: HomeCardProps) {
   return (
     <Pressable
       onPress={onPress}
@@ -33,7 +34,7 @@ export default function HomeCard({ title, icon, onPress, disabled }: HomeCardPro
             <Icon as={icon} size={20} className="text-foreground" />
           </View>
           <Text className="text-base font-semibold text-card-foreground">{title}</Text>
-          <Text className="text-xs text-muted-foreground">{getSubtitle(title)}</Text>
+          <Text className="text-xs text-muted-foreground">{subtitle ?? getSubtitle(title)}</Text>
         </CardContent>
       </Card>
     </Pressable>

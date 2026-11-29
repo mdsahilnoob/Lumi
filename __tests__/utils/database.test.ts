@@ -87,7 +87,7 @@ describe('tasks', () => {
 
     const [insertSql, insertParams] = executeSql.mock.calls[0];
     expect(insertSql).toContain('INSERT INTO tasks');
-    expect(insertParams).toEqual(['Buy milk', null, null, null, 'todo']);
+    expect(insertParams).toEqual(['Buy milk', null, null, null, 'todo', null, null]);
     expect(task.id).toBe(42);
     expect(task.title).toBe('Buy milk');
   });
@@ -97,7 +97,7 @@ describe('tasks', () => {
 
     await db.addTask({ title: 'No extras', status: 'todo' });
 
-    expect(executeSql.mock.calls[0][1]).toEqual(['No extras', null, null, null, 'todo']);
+    expect(executeSql.mock.calls[0][1]).toEqual(['No extras', null, null, null, 'todo', null, null]);
   });
 
   it('sets completed_at when a task is marked done', async () => {
@@ -228,7 +228,7 @@ describe('habits', () => {
 
     const habit = await db.addHabit({ title: 'Read', completions: {}, color: '#ffffff' });
 
-    expect(executeSql.mock.calls[1][1]).toEqual(['Read', '{}', '#ffffff', 0, 5]);
+    expect(executeSql.mock.calls[1][1]).toEqual(['Read', '{}', '#ffffff', 0, 5, 7]);
     expect(habit.position).toBe(5);
     expect(habit.archived).toBe(false);
     expect(habit.completions).toEqual({});
@@ -459,5 +459,131 @@ describe('recurring reminder reads and deletes', () => {
       'DELETE FROM recurring_reminders WHERE id = ?;'
     );
     expect(executeSql.mock.calls[0][1]).toEqual([4]);
+  });
+});
+
+describe('backup helpers', () => {
+  it('exports parsed JSON columns for every table', async () => {
+    executeSql
+      .mockResolvedValueOnce(
+        ok([{ id: 1, title: 'Task', status: 'todo', created_at: '', completed_at: null }])
+      )
+      .mockResolvedValueOnce(
+        ok([
+          {
+            id: 1,
+            title: 'Note',
+            content: '',
+            date: '2026-03-04',
+            tags: '["x"]',
+            created_at: '',
+          },
+        ])
+      )
+      .mockResolvedValueOnce(
+        ok([
+          {
+            id: 1,
+            title: 'Read',
+            completions: '{"2026-03-04":true}',
+            color: '#fff',
+            archived: 1,
+            position: 1,
+            goal_per_week: 5,
+            created_at: '',
+          },
+        ])
+      )
+      .mockResolvedValueOnce(
+        ok([{ id: 1, date: '2026-03-04', content: 'Good', created_at: '' }])
+      )
+      .mockResolvedValueOnce(
+        ok([
+          {
+            id: 1,
+            title: 'Meds',
+            rule_type: 'every_n_days',
+            interval: 1,
+            time_hour: 9,
+            time_minute: 0,
+            next_occurrence: '2026-03-05T09:00:00.000+05:30',
+            active: 1,
+            created_at: '',
+          },
+        ])
+      );
+
+    const data = await db.exportAll();
+
+    expect(data.tasks).toHaveLength(1);
+    expect(data.memories[0].tags).toEqual(['x']);
+    expect(data.habits[0]).toEqual(
+      expect.objectContaining({ archived: true, completions: { '2026-03-04': true } })
+    );
+    expect(data.recurring_reminders[0].active).toBe(true);
+  });
+
+  it('replaces tables and inserts rows inside a transaction', async () => {
+    await db.importAll(
+      {
+        tasks: [
+          {
+            id: 1,
+            title: 'Imported',
+            status: 'todo',
+            created_at: '2026-03-04T10:00:00.000Z',
+            recurrence: 'daily',
+            recurrence_interval: 1,
+          },
+        ],
+        habits: [
+          {
+            id: 1,
+            title: 'Read',
+            completions: { '2026-03-04': true },
+            color: '#fff',
+            goal_per_week: 5,
+            created_at: '',
+          },
+        ],
+      },
+      'replace'
+    );
+
+    const statements = executeSql.mock.calls.map(([sql]) => String(sql));
+    expect(statements[0]).toBe('BEGIN TRANSACTION;');
+    expect(statements).toContain('DELETE FROM tasks;');
+    expect(statements).toContain('COMMIT;');
+
+    const taskInsert = executeSql.mock.calls.find(([sql]) =>
+      String(sql).includes('INSERT OR REPLACE INTO tasks')
+    );
+    expect(taskInsert).toBeTruthy();
+    expect(taskInsert![1]).toEqual([
+      1,
+      'Imported',
+      null,
+      null,
+      null,
+      'todo',
+      '2026-03-04T10:00:00.000Z',
+      null,
+      'daily',
+      1,
+    ]);
+
+    const habitInsert = executeSql.mock.calls.find(([sql]) =>
+      String(sql).includes('INSERT OR REPLACE INTO habits')
+    );
+    expect(habitInsert![1]).toEqual([
+      1,
+      'Read',
+      '{"2026-03-04":true}',
+      '#fff',
+      0,
+      null,
+      5,
+      '',
+    ]);
   });
 });

@@ -1,12 +1,18 @@
 import React from 'react';
-import { View, Text, TouchableOpacity, Dimensions, Alert } from 'react-native';
+import { View, Dimensions, Alert } from 'react-native';
 import { DateTime } from 'luxon';
-import { useTheme } from '@/hooks/useTheme';
+import { useColorScheme } from 'nativewind';
 import { getResponsiveSize } from '@/utils/responsive';
 import type { Habit } from '@/utils/database';
-import { Ionicons } from '@expo/vector-icons';
 import Share from 'react-native-share';
 import ViewShot from 'react-native-view-shot';
+import { BarChart3, CheckCircle2, Flame, Share2, Trophy } from '@/lib/icons';
+import { EmptyState } from '@/components/app/screen';
+import { Card } from '@/components/ui/card';
+import { Text } from '@/components/ui/text';
+import { Button } from '@/components/ui/button';
+import { Icon } from '@/components/ui/icon';
+import { THEME } from '@/lib/theme';
 
 type HeatmapViewMode = 'stripes' | 'blend' | 'dots' | 'intensity';
 
@@ -28,8 +34,13 @@ type TimePeriod = '7d' | '1m' | '6m';
 
 const HABIT_COLOR = '#FFB3BA'; // The pinkish color used for habits
 
-export const HabitHeatmap: React.FC<HabitHeatmapProps> = ({ habits, selectedHabits, viewMode = 'stripes' }) => {
-  const { colors, createThemedStyles } = useTheme();
+export const HabitHeatmap: React.FC<HabitHeatmapProps> = ({
+  habits,
+  selectedHabits,
+  viewMode = 'stripes',
+}) => {
+  const { colorScheme } = useColorScheme();
+  const palette = THEME[colorScheme === 'dark' ? 'dark' : 'light'];
   const [selectedPeriod, setSelectedPeriod] = React.useState<TimePeriod>('1m');
   const screenWidth = Dimensions.get('window').width;
   const heatmapShotRef = React.useRef<ViewShot>(null);
@@ -49,6 +60,7 @@ export const HabitHeatmap: React.FC<HabitHeatmapProps> = ({ habits, selectedHabi
 
   const cellSize = getCellSize(selectedPeriod);
   const cellGap = getResponsiveSize(1);
+  const dotSize = Math.max(4, Math.floor(cellSize / 5));
 
   // Generate data based on selected period
   const generateHeatmapData = React.useMemo(() => {
@@ -117,7 +129,7 @@ export const HabitHeatmap: React.FC<HabitHeatmapProps> = ({ habits, selectedHabi
   };
 
   const getIntensityColor = (day: DayData) => {
-    if (day.intensity === 0) return colors.background;
+    if (day.intensity === 0) return palette.background;
 
     // Always use the pinkish habit color with intensity-based opacity
     const opacity = Math.min(0.4 + day.intensity * 0.8, 1);
@@ -149,237 +161,6 @@ export const HabitHeatmap: React.FC<HabitHeatmapProps> = ({ habits, selectedHabi
     { key: '1m' as TimePeriod, label: '1 Month' },
     { key: '6m' as TimePeriod, label: '6 Months' },
   ];
-
-  const styles = createThemedStyles(colors => ({
-    container: {
-      gap: getResponsiveSize(12),
-    },
-    card: {
-      backgroundColor: colors.card,
-      borderWidth: 1,
-      borderColor: colors.border,
-      borderRadius: getResponsiveSize(6),
-      padding: getResponsiveSize(16),
-    },
-    cardTitle: {
-      fontSize: getResponsiveSize(16),
-      fontFamily: 'MonaSans-Bold',
-      color: colors.text,
-    },
-    periodSelector: {
-      flexDirection: 'row',
-      backgroundColor: colors.background,
-      borderRadius: getResponsiveSize(6),
-      padding: getResponsiveSize(3),
-      marginBottom: getResponsiveSize(12),
-    },
-    periodButton: {
-      flex: 1,
-      paddingVertical: getResponsiveSize(6),
-      borderRadius: getResponsiveSize(4),
-      alignItems: 'center',
-    },
-    periodButtonActive: {
-      backgroundColor: colors.card,
-      borderWidth: 1,
-      borderColor: colors.border,
-    },
-    periodButtonText: {
-      fontSize: getResponsiveSize(12),
-      fontFamily: 'MonaSans-Medium',
-      color: colors.textSecondary,
-    },
-    periodButtonTextActive: {
-      color: colors.text,
-    },
-    heatmapContainer: {
-      alignItems: 'center',
-    },
-    heatmapGrid: {
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
-    heatmapRow: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'center',
-      marginBottom: cellGap,
-    },
-    dayCell: {
-      width: cellSize,
-      height: cellSize,
-      marginRight: cellGap,
-      borderRadius: getResponsiveSize(1),
-      borderWidth: 1,
-      borderColor: colors.border,
-    },
-    dayCellInnerRow: {
-      flex: 1,
-      flexDirection: 'row',
-      width: '100%',
-      height: '100%',
-      overflow: 'hidden',
-      borderRadius: getResponsiveSize(1),
-    },
-    dayCellDotRow: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'center',
-      gap: getResponsiveSize(2),
-      width: '100%',
-      height: '100%',
-    },
-    dayCellDot: {
-      width: Math.max(4, Math.floor(cellSize / 5)),
-      height: Math.max(4, Math.floor(cellSize / 5)),
-      borderRadius: getResponsiveSize(2),
-      borderWidth: 1,
-      borderColor: colors.border,
-    },
-    periodLabels: {
-      flexDirection: 'row',
-      justifyContent: 'space-between',
-      marginBottom: getResponsiveSize(8),
-      paddingHorizontal: getResponsiveSize(8),
-    },
-    periodLabel: {
-      fontSize: getResponsiveSize(10),
-      fontFamily: 'MonaSans-Regular',
-      color: colors.textSecondary,
-    },
-    legendContainer: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'center',
-      marginTop: getResponsiveSize(12),
-      gap: getResponsiveSize(3),
-    },
-    legendText: {
-      fontSize: getResponsiveSize(10),
-      fontFamily: 'MonaSans-Regular',
-      color: colors.textSecondary,
-      marginHorizontal: getResponsiveSize(6),
-    },
-    legendCell: {
-      width: getResponsiveSize(8),
-      height: getResponsiveSize(8),
-      borderRadius: getResponsiveSize(1),
-      borderWidth: 1,
-      borderColor: colors.border,
-      marginHorizontal: getResponsiveSize(1),
-    },
-    legendListContainer: {
-      flexDirection: 'row',
-      flexWrap: 'wrap',
-      alignItems: 'center',
-      justifyContent: 'center',
-      gap: getResponsiveSize(8),
-      marginTop: getResponsiveSize(12),
-    },
-    legendItem: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: getResponsiveSize(6),
-      maxWidth: '48%',
-    },
-    legendDot: {
-      width: getResponsiveSize(12),
-      height: getResponsiveSize(12),
-      borderWidth: 1,
-      borderColor: colors.border,
-    },
-    legendLabel: {
-      fontSize: getResponsiveSize(12),
-      fontFamily: 'MonaSans-Regular',
-      color: colors.text,
-      flexShrink: 1,
-    },
-    statsGrid: {
-      flexDirection: 'row',
-      flexWrap: 'wrap',
-      gap: getResponsiveSize(8),
-      marginBottom: getResponsiveSize(16),
-    },
-    statCard: {
-      backgroundColor: colors.card,
-      borderWidth: 1,
-      borderColor: colors.border,
-      borderRadius: getResponsiveSize(6),
-      padding: getResponsiveSize(12),
-      paddingHorizontal: getResponsiveSize(12),
-      maxHeight: getResponsiveSize(120),
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      flex: 1,
-      minWidth: '47%',
-    },
-    statIcon: {
-      marginBottom: getResponsiveSize(4),
-    },
-    statValue: {
-      fontSize: getResponsiveSize(20),
-      fontFamily: 'MonaSans-Bold',
-      color: colors.text,
-      marginBottom: getResponsiveSize(2),
-    },
-    statLabel: {
-      fontSize: getResponsiveSize(14),
-      fontFamily: 'MonaSans-Regular',
-      color: colors.textSecondary,
-      textAlign: 'center',
-    },
-    emptyCard: {
-      backgroundColor: colors.card,
-      borderWidth: 1,
-      borderColor: colors.border,
-      borderRadius: getResponsiveSize(6),
-      padding: getResponsiveSize(32),
-      alignItems: 'center',
-      justifyContent: 'center',
-      gap: getResponsiveSize(8),
-    },
-    emptyText: {
-      fontSize: getResponsiveSize(14),
-      fontFamily: 'MonaSans-Regular',
-      color: colors.textSecondary,
-      textAlign: 'center',
-    },
-    shareImageContainer: {
-      backgroundColor: colors.background,
-      padding: getResponsiveSize(16),
-    },
-    shareImageHeader: {
-      marginBottom: getResponsiveSize(16),
-      alignItems: 'center',
-    },
-    shareImageTitle: {
-      fontSize: getResponsiveSize(24),
-      fontFamily: 'MonaSans-Bold',
-      color: colors.text,
-      textAlign: 'center',
-    },
-    shareImageSubtitle: {
-      fontSize: getResponsiveSize(14),
-      fontFamily: 'MonaSans-Regular',
-      color: colors.textSecondary,
-      marginTop: getResponsiveSize(4),
-      textAlign: 'center',
-    },
-    hiddenViewShot: {
-      position: 'absolute',
-      left: -9999,
-      opacity: 0,
-    },
-    cardHeader: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      marginBottom: getResponsiveSize(12),
-    },
-    iconButton: {
-      padding: getResponsiveSize(8),
-    },
-  }));
 
   // Calculate stats
   const totalDays = generateHeatmapData.length;
@@ -447,332 +228,258 @@ export const HabitHeatmap: React.FC<HabitHeatmapProps> = ({ habits, selectedHabi
 
   const getPeriodLabel = () => {
     switch (selectedPeriod) {
-      case '7d': return '7 Days';
-      case '1m': return '1 Month';
-      case '6m': return '6 Months';
+      case '7d':
+        return '7 Days';
+      case '1m':
+        return '1 Month';
+      case '6m':
+        return '6 Months';
     }
   };
 
   const getViewModeLabel = () => {
     switch (viewMode) {
-      case 'stripes': return 'Stripes';
-      case 'blend': return 'Blend';
-      case 'dots': return 'Dots';
-      case 'intensity': return 'Intensity';
+      case 'stripes':
+        return 'Stripes';
+      case 'blend':
+        return 'Blend';
+      case 'dots':
+        return 'Dots';
+      case 'intensity':
+        return 'Intensity';
     }
   };
 
+  const renderHeatmapGrid = () => (
+    <View className="items-center justify-center">
+      {getHeatmapRows().map((row, rowIndex) => (
+        <View
+          key={rowIndex}
+          className="flex-row items-center justify-center"
+          style={{ marginBottom: cellGap }}>
+          {row.map((day, dayIndex) => {
+            const hasCompletions = day.count > 0;
+            const limitedColors = day.habitColors.slice(0, 4);
+            const cellStyle = { width: cellSize, height: cellSize, marginRight: cellGap };
+
+            if (!hasCompletions) {
+              return (
+                <View
+                  key={`${rowIndex}-${dayIndex}`}
+                  className="rounded-sm border border-border"
+                  style={[cellStyle, { backgroundColor: palette.background }]}
+                />
+              );
+            }
+
+            if (viewMode === 'intensity') {
+              return (
+                <View
+                  key={`${rowIndex}-${dayIndex}`}
+                  className="rounded-sm border border-border"
+                  style={[cellStyle, { backgroundColor: getIntensityColor(day) }]}
+                />
+              );
+            }
+
+            if (viewMode === 'blend') {
+              const opacity = Math.min(0.4 + day.intensity * 0.8, 1);
+              const bg = getBlendedRgba(day.habitColors, opacity);
+              return (
+                <View
+                  key={`${rowIndex}-${dayIndex}`}
+                  className="rounded-sm border border-border"
+                  style={[cellStyle, { backgroundColor: bg }]}
+                />
+              );
+            }
+
+            if (viewMode === 'dots') {
+              return (
+                <View
+                  key={`${rowIndex}-${dayIndex}`}
+                  className="rounded-sm border border-border"
+                  style={[cellStyle, { backgroundColor: palette.background }]}>
+                  <View
+                    className="h-full w-full flex-row items-center justify-center"
+                    style={{ gap: getResponsiveSize(2) }}>
+                    {limitedColors.map((c, idx) => (
+                      <View
+                        key={idx}
+                        className="rounded-sm border border-border"
+                        style={{ width: dotSize, height: dotSize, backgroundColor: c }}
+                      />
+                    ))}
+                  </View>
+                </View>
+              );
+            }
+
+            // stripes (default)
+            return (
+              <View
+                key={`${rowIndex}-${dayIndex}`}
+                className="rounded-sm border border-border"
+                style={[cellStyle, { backgroundColor: palette.background }]}>
+                <View className="h-full w-full flex-row overflow-hidden rounded-sm">
+                  {limitedColors.map((c, idx) => (
+                    <View key={idx} className="flex-1" style={{ backgroundColor: c }} />
+                  ))}
+                </View>
+              </View>
+            );
+          })}
+        </View>
+      ))}
+    </View>
+  );
+
+  const renderLegend = () =>
+    viewMode === 'intensity' ? (
+      <View className="mt-3 flex-row items-center justify-center gap-1">
+        <Text className="mx-1.5 text-[10px] text-muted-foreground">Less</Text>
+        <View
+          className="mx-0.5 size-2 rounded-sm border border-border"
+          style={{ backgroundColor: palette.background }}
+        />
+        <View
+          className="mx-0.5 size-2 rounded-sm border border-border"
+          style={{ backgroundColor: HABIT_COLOR + '4D' }}
+        />
+        <View
+          className="mx-0.5 size-2 rounded-sm border border-border"
+          style={{ backgroundColor: HABIT_COLOR + '80' }}
+        />
+        <View
+          className="mx-0.5 size-2 rounded-sm border border-border"
+          style={{ backgroundColor: HABIT_COLOR + 'B3' }}
+        />
+        <View
+          className="mx-0.5 size-2 rounded-sm border border-border"
+          style={{ backgroundColor: HABIT_COLOR }}
+        />
+        <Text className="mx-1.5 text-[10px] text-muted-foreground">More</Text>
+      </View>
+    ) : (
+      <View className="mt-3 flex-row flex-wrap items-center justify-center gap-2">
+        {habits
+          .filter(h => selectedHabits.includes(h.id!))
+          .map(habit => (
+            <View key={habit.id} className="max-w-[48%] flex-row items-center gap-1.5">
+              <View
+                className="size-3 rounded-sm border border-border"
+                style={{ backgroundColor: habit.color }}
+              />
+              <Text className="shrink text-xs" numberOfLines={1}>
+                {habit.title}
+              </Text>
+            </View>
+          ))}
+      </View>
+    );
+
+  const renderStats = () => (
+    <View className="flex-row flex-wrap gap-2">
+      <Card className="min-w-[47%] flex-1 items-center gap-1 rounded-2xl px-3 py-3">
+        <Icon as={CheckCircle2} size={getResponsiveSize(28)} color={HABIT_COLOR} />
+        <Text className="text-xl font-bold">{completedDays}</Text>
+        <Text className="text-center text-sm text-muted-foreground">Days Active</Text>
+      </Card>
+
+      <Card className="min-w-[47%] flex-1 items-center gap-1 rounded-2xl px-3 py-3">
+        <Icon as={Flame} size={getResponsiveSize(28)} color={HABIT_COLOR} />
+        <Text className="text-xl font-bold">{currentStreak}</Text>
+        <Text className="text-center text-sm text-muted-foreground">Current Streak</Text>
+      </Card>
+
+      <Card className="min-w-[47%] flex-1 items-center gap-1 rounded-2xl px-3 py-3">
+        <Icon as={Trophy} size={getResponsiveSize(28)} color={HABIT_COLOR} />
+        <Text className="text-xl font-bold">{longestStreak}</Text>
+        <Text className="text-center text-sm text-muted-foreground">Longest Streak</Text>
+      </Card>
+
+      <Card className="min-w-[47%] flex-1 items-center gap-1 rounded-2xl px-3 py-3">
+        <Icon as={BarChart3} size={getResponsiveSize(28)} color={HABIT_COLOR} />
+        <Text className="text-xl font-bold">
+          {Math.round((completedDays / totalDays) * 100)}%
+        </Text>
+        <Text className="text-center text-sm text-muted-foreground">Activity Rate</Text>
+      </Card>
+    </View>
+  );
+
   if (selectedHabits.length === 0) {
     return (
-      <View style={styles.container}>
-        <View style={styles.emptyCard}>
-          <Ionicons
-            name="analytics-outline"
-            size={getResponsiveSize(32)}
-            color={colors.textSecondary}
-          />
-          <Text style={styles.emptyText}>Select streaks to view heatmap</Text>
-        </View>
+      <View className="gap-3">
+        <Card className="min-h-40 justify-center rounded-2xl p-0">
+          <EmptyState icon={BarChart3} title="Select streaks to view heatmap" />
+        </Card>
       </View>
     );
   }
 
   return (
-    <View style={styles.container}>
+    <View className="gap-3">
       {/* Heatmap Card */}
-      <View style={styles.card}>
-        <View style={styles.cardHeader}>
-          <Text style={styles.cardTitle}>Activity Heatmap</Text>
-          <TouchableOpacity onPress={handleShareHeatmap} style={styles.iconButton}>
-            <Ionicons name="arrow-redo-outline" size={getResponsiveSize(24)} color={colors.text} />
-          </TouchableOpacity>
+      <Card className="gap-3 rounded-2xl p-4">
+        <View className="flex-row items-center justify-between">
+          <Text className="text-base font-semibold">Activity Heatmap</Text>
+          <Button
+            size="icon"
+            variant="ghost"
+            className="rounded-full"
+            onPress={handleShareHeatmap}
+            accessibilityLabel="Share heatmap">
+            <Icon as={Share2} size={getResponsiveSize(20)} />
+          </Button>
         </View>
 
         {/* Time Period Selector */}
-        <View style={styles.periodSelector}>
+        <View className="flex-row rounded-full bg-muted p-1">
           {timePeriods.map(period => (
-            <TouchableOpacity
+            <Button
               key={period.key}
-              style={[
-                styles.periodButton,
-                selectedPeriod === period.key && styles.periodButtonActive,
-              ]}
+              size="sm"
+              variant={selectedPeriod === period.key ? 'default' : 'ghost'}
+              className="flex-1 rounded-full"
               onPress={() => setSelectedPeriod(period.key)}>
-              <Text
-                style={[
-                  styles.periodButtonText,
-                  selectedPeriod === period.key && styles.periodButtonTextActive,
-                ]}>
-                {period.label}
-              </Text>
-            </TouchableOpacity>
+              <Text>{period.label}</Text>
+            </Button>
           ))}
         </View>
 
-        <View style={styles.heatmapContainer}>
-          {/* Heatmap Grid - Horizontal Layout */}
-          <View style={styles.heatmapGrid}>
-            {getHeatmapRows().map((row, rowIndex) => (
-              <View key={rowIndex} style={styles.heatmapRow}>
-                {row.map((day, dayIndex) => {
-                  const hasCompletions = day.count > 0;
-                  const limitedColors = day.habitColors.slice(0, 4);
-                  if (!hasCompletions) {
-                    return (
-                      <View
-                        key={`${rowIndex}-${dayIndex}`}
-                        style={[styles.dayCell, { backgroundColor: colors.background }]}
-                      />
-                    );
-                  }
-
-                  if (viewMode === 'intensity') {
-                    return (
-                      <View
-                        key={`${rowIndex}-${dayIndex}`}
-                        style={[styles.dayCell, { backgroundColor: getIntensityColor(day) }]}
-                      />
-                    );
-                  }
-
-                  if (viewMode === 'blend') {
-                    const opacity = Math.min(0.4 + day.intensity * 0.8, 1);
-                    const bg = getBlendedRgba(day.habitColors, opacity);
-                    return (
-                      <View
-                        key={`${rowIndex}-${dayIndex}`}
-                        style={[styles.dayCell, { backgroundColor: bg }]}
-                      />
-                    );
-                  }
-
-                  if (viewMode === 'dots') {
-                    return (
-                      <View key={`${rowIndex}-${dayIndex}`} style={[styles.dayCell, { backgroundColor: colors.background }]}> 
-                        <View style={styles.dayCellDotRow}>
-                          {limitedColors.map((c, idx) => (
-                            <View key={idx} style={[styles.dayCellDot, { backgroundColor: c }]} />
-                          ))}
-                        </View>
-                      </View>
-                    );
-                  }
-
-                  // stripes (default)
-                  return (
-                    <View key={`${rowIndex}-${dayIndex}`} style={[styles.dayCell, { backgroundColor: colors.background }]}> 
-                      <View style={styles.dayCellInnerRow}>
-                        {limitedColors.map((c, idx) => (
-                          <View key={idx} style={{ flex: 1, backgroundColor: c }} />
-                        ))}
-                      </View>
-                    </View>
-                  );
-                })}
-              </View>
-            ))}
-          </View>
-
-          {/* Legend */}
-          {viewMode === 'intensity' ? (
-            <View style={styles.legendContainer}>
-              <Text style={styles.legendText}>Less</Text>
-              <View style={[styles.legendCell, { backgroundColor: colors.background }]} />
-              <View style={[styles.legendCell, { backgroundColor: HABIT_COLOR + '4D' }]} />
-              <View style={[styles.legendCell, { backgroundColor: HABIT_COLOR + '80' }]} />
-              <View style={[styles.legendCell, { backgroundColor: HABIT_COLOR + 'B3' }]} />
-              <View style={[styles.legendCell, { backgroundColor: HABIT_COLOR }]} />
-              <Text style={styles.legendText}>More</Text>
-            </View>
-          ) : (
-            <View style={styles.legendListContainer}>
-              {habits
-                .filter(h => selectedHabits.includes(h.id!))
-                .map(habit => (
-                  <View key={habit.id} style={styles.legendItem}>
-                    <View style={[styles.legendDot, { backgroundColor: habit.color }]} />
-                    <Text style={styles.legendLabel} numberOfLines={1}>
-                      {habit.title}
-                    </Text>
-                  </View>
-                ))}
-            </View>
-          )}
+        <View className="items-center">
+          {renderHeatmapGrid()}
+          {renderLegend()}
         </View>
-      </View>
+      </Card>
 
       {/* Stats Cards */}
-      <View style={styles.statsGrid}>
-        <View style={styles.statCard}>
-          <View style={styles.statIcon}>
-            <Ionicons name="checkmark-circle" size={getResponsiveSize(32)} color={HABIT_COLOR} />
-          </View>
-          <Text style={styles.statValue}>{completedDays}</Text>
-          <Text style={styles.statLabel}>Days Active</Text>
-        </View>
-
-        <View style={styles.statCard}>
-          <View style={styles.statIcon}>
-            <Ionicons name="flame" size={getResponsiveSize(32)} color={HABIT_COLOR} />
-          </View>
-          <Text style={styles.statValue}>{currentStreak}</Text>
-          <Text style={styles.statLabel}>Current Streak</Text>
-        </View>
-
-        <View style={styles.statCard}>
-          <View style={styles.statIcon}>
-            <Ionicons name="trophy" size={getResponsiveSize(32)} color={HABIT_COLOR} />
-          </View>
-          <Text style={styles.statValue}>{longestStreak}</Text>
-          <Text style={styles.statLabel}>Longest Streak</Text>
-        </View>
-
-        <View style={styles.statCard}>
-          <View style={styles.statIcon}>
-            <Ionicons name="analytics" size={getResponsiveSize(32)} color={HABIT_COLOR} />
-          </View>
-          <Text style={styles.statValue}>{Math.round((completedDays / totalDays) * 100)}%</Text>
-          <Text style={styles.statLabel}>Activity Rate</Text>
-        </View>
-      </View>
+      {renderStats()}
 
       {/* Hidden ViewShot for sharing - includes header */}
-      <ViewShot ref={heatmapShotRef} options={{ format: 'png', quality: 1 }} style={styles.hiddenViewShot}>
-        <View style={styles.shareImageContainer}>
-          <View style={styles.shareImageHeader}>
-            <Text style={styles.shareImageTitle}>Streaks</Text>
-            <Text style={styles.shareImageSubtitle}>
+      <ViewShot
+        ref={heatmapShotRef}
+        options={{ format: 'png', quality: 1 }}
+        style={{ position: 'absolute', left: -9999, opacity: 0 }}>
+        <View className="bg-background p-4">
+          <View className="mb-4 items-center">
+            <Text className="text-center text-2xl font-bold">Streaks</Text>
+            <Text className="mt-1 text-center text-sm text-muted-foreground">
               {getPeriodLabel()} • {getViewModeLabel()} • {completedDays}/{totalDays} days active
             </Text>
           </View>
 
           {/* Heatmap */}
-          <View style={[styles.card, { marginBottom: getResponsiveSize(12) }]}>
-            <View style={styles.heatmapContainer}>
-              <View style={styles.heatmapGrid}>
-                {getHeatmapRows().map((row, rowIndex) => (
-                  <View key={rowIndex} style={styles.heatmapRow}>
-                    {row.map((day, dayIndex) => {
-                      const hasCompletions = day.count > 0;
-                      const limitedColors = day.habitColors.slice(0, 4);
-                      if (!hasCompletions) {
-                        return (
-                          <View
-                            key={`${rowIndex}-${dayIndex}`}
-                            style={[styles.dayCell, { backgroundColor: colors.background }]}
-                          />
-                        );
-                      }
-
-                      if (viewMode === 'intensity') {
-                        return (
-                          <View
-                            key={`${rowIndex}-${dayIndex}`}
-                            style={[styles.dayCell, { backgroundColor: getIntensityColor(day) }]}
-                          />
-                        );
-                      }
-
-                      if (viewMode === 'blend') {
-                        const opacity = Math.min(0.4 + day.intensity * 0.8, 1);
-                        const bg = getBlendedRgba(day.habitColors, opacity);
-                        return (
-                          <View
-                            key={`${rowIndex}-${dayIndex}`}
-                            style={[styles.dayCell, { backgroundColor: bg }]}
-                          />
-                        );
-                      }
-
-                      if (viewMode === 'dots') {
-                        return (
-                          <View key={`${rowIndex}-${dayIndex}`} style={[styles.dayCell, { backgroundColor: colors.background }]}> 
-                            <View style={styles.dayCellDotRow}>
-                              {limitedColors.map((c, idx) => (
-                                <View key={idx} style={[styles.dayCellDot, { backgroundColor: c }]} />
-                              ))}
-                            </View>
-                          </View>
-                        );
-                      }
-
-                      // stripes (default)
-                      return (
-                        <View key={`${rowIndex}-${dayIndex}`} style={[styles.dayCell, { backgroundColor: colors.background }]}> 
-                          <View style={styles.dayCellInnerRow}>
-                            {limitedColors.map((c, idx) => (
-                              <View key={idx} style={{ flex: 1, backgroundColor: c }} />
-                            ))}
-                          </View>
-                        </View>
-                      );
-                    })}
-                  </View>
-                ))}
-              </View>
-
-              {/* Legend */}
-              {viewMode === 'intensity' ? (
-                <View style={styles.legendContainer}>
-                  <Text style={styles.legendText}>Less</Text>
-                  <View style={[styles.legendCell, { backgroundColor: colors.background }]} />
-                  <View style={[styles.legendCell, { backgroundColor: HABIT_COLOR + '4D' }]} />
-                  <View style={[styles.legendCell, { backgroundColor: HABIT_COLOR + '80' }]} />
-                  <View style={[styles.legendCell, { backgroundColor: HABIT_COLOR + 'B3' }]} />
-                  <View style={[styles.legendCell, { backgroundColor: HABIT_COLOR }]} />
-                  <Text style={styles.legendText}>More</Text>
-                </View>
-              ) : (
-                <View style={styles.legendListContainer}>
-                  {habits
-                    .filter(h => selectedHabits.includes(h.id!))
-                    .map(habit => (
-                      <View key={habit.id} style={styles.legendItem}>
-                        <View style={[styles.legendDot, { backgroundColor: habit.color }]} />
-                        <Text style={styles.legendLabel} numberOfLines={1}>
-                          {habit.title}
-                        </Text>
-                      </View>
-                    ))}
-                </View>
-              )}
+          <Card className="mb-3 gap-3 rounded-2xl p-4">
+            <View className="items-center">
+              {renderHeatmapGrid()}
+              {renderLegend()}
             </View>
-          </View>
+          </Card>
 
           {/* Stats Grid */}
-          <View style={styles.statsGrid}>
-            <View style={styles.statCard}>
-              <View style={styles.statIcon}>
-                <Ionicons name="checkmark-circle" size={getResponsiveSize(32)} color={HABIT_COLOR} />
-              </View>
-              <Text style={styles.statValue}>{completedDays}</Text>
-              <Text style={styles.statLabel}>Days Active</Text>
-            </View>
-
-            <View style={styles.statCard}>
-              <View style={styles.statIcon}>
-                <Ionicons name="flame" size={getResponsiveSize(32)} color={HABIT_COLOR} />
-              </View>
-              <Text style={styles.statValue}>{currentStreak}</Text>
-              <Text style={styles.statLabel}>Current Streak</Text>
-            </View>
-
-            <View style={styles.statCard}>
-              <View style={styles.statIcon}>
-                <Ionicons name="trophy" size={getResponsiveSize(32)} color={HABIT_COLOR} />
-              </View>
-              <Text style={styles.statValue}>{longestStreak}</Text>
-              <Text style={styles.statLabel}>Longest Streak</Text>
-            </View>
-
-            <View style={styles.statCard}>
-              <View style={styles.statIcon}>
-                <Ionicons name="analytics" size={getResponsiveSize(32)} color={HABIT_COLOR} />
-              </View>
-              <Text style={styles.statValue}>{Math.round((completedDays / totalDays) * 100)}%</Text>
-              <Text style={styles.statLabel}>Activity Rate</Text>
-            </View>
-          </View>
+          {renderStats()}
         </View>
       </ViewShot>
     </View>

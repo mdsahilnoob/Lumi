@@ -8,38 +8,24 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Icon } from '@/components/ui/icon';
 import { useUserStore } from '../store/userStore';
+import { useTranslation, type TranslationKey } from '@/utils/i18n';
 
 interface OnboardingScreensProps {
   onComplete: (username: string) => void;
 }
 
 const FEATURES = [
-  {
-    title: 'Smart Task Input',
-    description: 'Type naturally — Lumi figures out what you need to do and when.',
-    icon: ListTodo,
-  },
-  {
-    title: 'Effortless Notes',
-    description: 'Capture ideas with tags, then find them again in seconds.',
-    icon: NotebookPen,
-  },
-  {
-    title: 'Visual Streaks',
-    description: 'Build habits and watch your progress fill in week after week.',
-    icon: Flame,
-  },
-  {
-    title: 'Daily Reflection',
-    description: 'Guided prompts help you reflect and grow every single day.',
-    icon: BookOpen,
-  },
+  { key: 'tasks' as const, icon: ListTodo },
+  { key: 'notes' as const, icon: NotebookPen },
+  { key: 'streaks' as const, icon: Flame },
+  { key: 'reflections' as const, icon: BookOpen },
 ];
 
 export const OnboardingScreens: React.FC<OnboardingScreensProps> = ({ onComplete }) => {
   const [currentScreen, setCurrentScreen] = React.useState(0);
   const [username, setUsername] = React.useState('');
   const { setOnboardingComplete } = useUserStore();
+  const { t } = useTranslation();
 
   const handleUsernameSubmit = () => {
     if (username.trim()) {
@@ -77,10 +63,10 @@ export const OnboardingScreens: React.FC<OnboardingScreensProps> = ({ onComplete
                 </View>
                 <View className="items-center gap-1">
                   <Text className="text-center text-3xl font-semibold tracking-tight">
-                    Welcome to Lumi
+                    {t('onboarding.welcome')}
                   </Text>
                   <Text className="text-center text-base text-muted-foreground">
-                    Your personal productivity companion
+                    {t('onboarding.subtitle')}
                   </Text>
                 </View>
               </View>
@@ -89,7 +75,7 @@ export const OnboardingScreens: React.FC<OnboardingScreensProps> = ({ onComplete
                 <Input
                   value={username}
                   onChangeText={setUsername}
-                  placeholder="Enter your name"
+                  placeholder={t('onboarding.enterName')}
                   onSubmitEditing={handleUsernameSubmit}
                   returnKeyType="done"
                   autoFocus
@@ -99,13 +85,13 @@ export const OnboardingScreens: React.FC<OnboardingScreensProps> = ({ onComplete
                   className="rounded-full"
                   disabled={!username.trim()}
                   onPress={handleUsernameSubmit}>
-                  <Text>Continue</Text>
+                  <Text>{t('onboarding.continue')}</Text>
                   <Icon as={ArrowRight} size={18} />
                 </Button>
               </View>
 
               <Text className="text-center text-sm text-muted-foreground">
-                Let's build better streaks together ✨
+                {t('onboarding.footer')}
               </Text>
             </View>
           ) : (
@@ -124,7 +110,7 @@ export const OnboardingScreens: React.FC<OnboardingScreensProps> = ({ onComplete
                   ))}
                 </View>
                 <Button variant="ghost" size="sm" onPress={handleSkipTour}>
-                  <Text>Skip</Text>
+                  <Text>{t('onboarding.skip')}</Text>
                 </Button>
               </View>
 
@@ -135,17 +121,23 @@ export const OnboardingScreens: React.FC<OnboardingScreensProps> = ({ onComplete
                       <Icon as={FEATURES[currentScreen - 1].icon} size={40} />
                     </View>
                     <Text className="text-center text-2xl font-semibold">
-                      {FEATURES[currentScreen - 1].title}
+                      {t(
+                        `onboarding.${FEATURES[currentScreen - 1].key}.title` as TranslationKey
+                      )}
                     </Text>
                     <Text className="text-center text-base leading-6 text-muted-foreground">
-                      {FEATURES[currentScreen - 1].description}
+                      {t(
+                        `onboarding.${FEATURES[currentScreen - 1].key}.description` as TranslationKey
+                      )}
                     </Text>
                   </CardContent>
                 </Card>
 
                 <Button size="lg" className="w-full rounded-full" onPress={handleNext}>
                   <Text>
-                    {currentScreen === FEATURES.length ? 'Get started' : 'Next'}
+                    {currentScreen === FEATURES.length
+                      ? t('onboarding.getStarted')
+                      : t('onboarding.next')}
                   </Text>
                   <Icon as={ArrowRight} size={18} />
                 </Button>

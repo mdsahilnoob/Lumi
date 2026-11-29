@@ -1,27 +1,35 @@
-import {
-  View,
-  Text,
-  TouchableOpacity,
-  ScrollView,
-  SafeAreaView,
-  RefreshControl,
-  StatusBar,
-  Dimensions,
-} from 'react-native';
 import React from 'react';
+import { RefreshControl, ScrollView, View } from 'react-native';
 import { useRouter } from 'expo-router';
-import { Ionicons } from '@expo/vector-icons';
-import { getResponsiveSize, getResponsiveHeight } from '../utils/responsive';
-import { useTheme } from '@/hooks/useTheme';
+import { BarChart3, ChevronLeft, Clock } from '@/lib/icons';
 import { clientTools } from '@/utils/tools';
 import type { Task } from '@/utils/database';
 import { DateTime } from 'luxon';
+import {
+  EmptyState,
+  Screen,
+  ScreenHeader,
+  SectionTitle,
+} from '@/components/app/screen';
+import { IconButton } from '@/components/app/icon-button';
+import { Card, CardContent } from '@/components/ui/card';
+import { Text } from '@/components/ui/text';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { Progress } from '@/components/ui/progress';
+import { Separator } from '@/components/ui/separator';
+import { Icon } from '@/components/ui/icon';
 
 type TimeRange = 'weekly' | 'monthly' | 'yearly';
 
+const TIME_RANGES: { value: TimeRange; label: string }[] = [
+  { value: 'weekly', label: 'Weekly' },
+  { value: 'monthly', label: 'Monthly' },
+  { value: 'yearly', label: 'Yearly' },
+];
+
 export default function TaskHistory() {
   const router = useRouter();
-  const { colors, createThemedStyles } = useTheme();
   const [refreshing, setRefreshing] = React.useState(false);
   const [tasks, setTasks] = React.useState<Task[]>([]);
   const [loading, setLoading] = React.useState(true);
@@ -68,7 +76,7 @@ export default function TaskHistory() {
           const completedDate = DateTime.fromISO(task.completed_at).startOf('day');
           return completedDate.equals(date);
         }).length;
-        
+
         dataPoints.push({
           label: date.toFormat('ccc'), // Mon, Tue, etc
           count,
@@ -85,7 +93,7 @@ export default function TaskHistory() {
           const completedDate = DateTime.fromISO(task.completed_at);
           return completedDate >= weekStart && completedDate <= weekEnd;
         }).length;
-        
+
         dataPoints.push({
           label: `W${weekStart.weekNumber}`,
           count,
@@ -102,7 +110,7 @@ export default function TaskHistory() {
           const completedDate = DateTime.fromISO(task.completed_at);
           return completedDate >= monthStart && completedDate <= monthEnd;
         }).length;
-        
+
         dataPoints.push({
           label: monthStart.toFormat('MMM'), // Jan, Feb, etc
           count,
@@ -117,340 +125,127 @@ export default function TaskHistory() {
   const maxCount = Math.max(...chartData.map(d => d.count), 1);
   const totalCompleted = chartData.reduce((sum, d) => sum + d.count, 0);
   const avgPerPeriod = chartData.length > 0 ? (totalCompleted / chartData.length).toFixed(1) : '0';
+  const avgLabel =
+    timeRange === 'weekly' ? 'Avg/Day' : timeRange === 'monthly' ? 'Avg/Week' : 'Avg/Month';
+  const rangeLabel =
+    timeRange === 'weekly'
+      ? 'Last 7 days'
+      : timeRange === 'monthly'
+        ? 'Last 4 weeks'
+        : 'Last 12 months';
 
-  const styles = createThemedStyles(colors => ({
-    safeArea: {
-      flex: 1,
-      backgroundColor: colors.background,
-      paddingTop: getResponsiveHeight(28),
-    },
-    header: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      paddingHorizontal: getResponsiveSize(24),
-      paddingTop: getResponsiveHeight(20),
-      paddingBottom: getResponsiveSize(10),
-      borderBottomWidth: 1,
-      borderBottomColor: colors.border,
-    },
-    backButton: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'flex-start',
-      gap: getResponsiveSize(12),
-    },
-    backText: {
-      fontSize: getResponsiveSize(24),
-      fontFamily: 'MonaSans-Medium',
-      color: colors.text,
-      marginBottom: getResponsiveSize(3),
-    },
-    container: {
-      flex: 1,
-    },
-    scrollContainer: {
-      paddingHorizontal: getResponsiveSize(20),
-      paddingTop: getResponsiveSize(24),
-      paddingBottom: getResponsiveSize(40),
-    },
-    loadingContainer: {
-      flex: 1,
-      justifyContent: 'center',
-      alignItems: 'center',
-      paddingVertical: getResponsiveSize(60),
-    },
-    loadingText: {
-      fontSize: getResponsiveSize(16),
-      fontFamily: 'MonaSans-Regular',
-      color: colors.textSecondary,
-      marginTop: getResponsiveSize(12),
-    },
-    emptyState: {
-      alignItems: 'center',
-      paddingVertical: getResponsiveSize(60),
-      paddingHorizontal: getResponsiveSize(20),
-    },
-    emptyIcon: {
-      marginBottom: getResponsiveSize(24),
-    },
-    emptyTitle: {
-      fontSize: getResponsiveSize(20),
-      fontFamily: 'MonaSans-SemiBold',
-      color: colors.text,
-      textAlign: 'center',
-      marginBottom: getResponsiveSize(8),
-    },
-    emptyText: {
-      fontSize: getResponsiveSize(16),
-      fontFamily: 'MonaSans-Regular',
-      color: colors.textSecondary,
-      textAlign: 'center',
-      lineHeight: getResponsiveSize(24),
-    },
-    timeRangeContainer: {
-      flexDirection: 'row',
-      backgroundColor: colors.card,
-      borderRadius: getResponsiveSize(8),
-      padding: getResponsiveSize(4),
-      marginBottom: getResponsiveSize(24),
-      borderWidth: 1,
-      borderColor: colors.border,
-    },
-    timeRangeButton: {
-      flex: 1,
-      paddingVertical: getResponsiveSize(10),
-      borderRadius: getResponsiveSize(6),
-      alignItems: 'center',
-    },
-    timeRangeButtonActive: {
-      backgroundColor: colors.primary,
-    },
-    timeRangeText: {
-      fontSize: getResponsiveSize(14),
-      fontFamily: 'MonaSans-Medium',
-      color: colors.textSecondary,
-    },
-    timeRangeTextActive: {
-      color: colors.background,
-    },
-    statsContainer: {
-      flexDirection: 'row',
-      justifyContent: 'space-around',
-      marginBottom: getResponsiveSize(32),
-      paddingVertical: getResponsiveSize(16),
-      backgroundColor: colors.card,
-      borderRadius: getResponsiveSize(12),
-      borderWidth: 1,
-      borderColor: colors.border,
-    },
-    statItem: {
-      alignItems: 'center',
-    },
-    statValue: {
-      fontSize: getResponsiveSize(28),
-      fontFamily: 'MonaSans-Bold',
-      color: colors.text,
-    },
-    statLabel: {
-      fontSize: getResponsiveSize(12),
-      fontFamily: 'MonaSans-Regular',
-      color: colors.textSecondary,
-      marginTop: getResponsiveSize(4),
-    },
-    chartContainer: {
-      marginBottom: getResponsiveSize(24),
-    },
-    chartTitle: {
-      fontSize: getResponsiveSize(18),
-      fontFamily: 'MonaSans-SemiBold',
-      color: colors.text,
-      marginBottom: getResponsiveSize(20),
-    },
-    chart: {
-      height: getResponsiveSize(200),
-      flexDirection: 'row',
-      alignItems: 'flex-end',
-      justifyContent: 'space-between',
-      paddingHorizontal: getResponsiveSize(8),
-      marginBottom: getResponsiveSize(12),
-    },
-    barContainer: {
-      flex: 1,
-      alignItems: 'center',
-      justifyContent: 'flex-end',
-    },
-    bar: {
-      width: '80%',
-      backgroundColor: colors.primary,
-      borderRadius: getResponsiveSize(4),
-      minHeight: getResponsiveSize(4),
-    },
-    barCount: {
-      fontSize: getResponsiveSize(10),
-      fontFamily: 'MonaSans-Medium',
-      color: colors.text,
-      marginBottom: getResponsiveSize(4),
-    },
-    labelsContainer: {
-      flexDirection: 'row',
-      justifyContent: 'space-between',
-      paddingHorizontal: getResponsiveSize(8),
-    },
-    label: {
-      flex: 1,
-      fontSize: getResponsiveSize(11),
-      fontFamily: 'MonaSans-Regular',
-      color: colors.textSecondary,
-      textAlign: 'center',
-    },
-  }));
+  const header = (
+    <ScreenHeader
+      title="Task History"
+      subtitle="Your completed tasks over time"
+      left={<IconButton icon={ChevronLeft} label="Back" onPress={() => router.back()} />}
+    />
+  );
 
   if (loading) {
     return (
-      <SafeAreaView style={styles.safeArea}>
-        <StatusBar barStyle={colors.statusBarStyle} />
-        
-        <View style={styles.header}>
-          <TouchableOpacity style={styles.backButton} onPress={() => router.back()}>
-            <Ionicons name="chevron-back" size={getResponsiveSize(24)} color={colors.text} />
-            <Text style={styles.backText}>Analysis</Text>
-          </TouchableOpacity>
-        </View>
+      <Screen>
+        {header}
 
-        <View style={styles.loadingContainer}>
-          <Ionicons name="hourglass-outline" size={getResponsiveSize(48)} color={colors.textSecondary} />
-          <Text style={styles.loadingText}>Loading your task history...</Text>
+        <View className="flex-1 items-center justify-center gap-3 px-8 py-16">
+          <View className="rounded-full bg-muted p-4">
+            <Icon as={Clock} size={26} className="text-muted-foreground" />
+          </View>
+          <Text className="text-sm text-muted-foreground">Loading your task history...</Text>
         </View>
-      </SafeAreaView>
+      </Screen>
     );
   }
 
   if (tasks.length === 0) {
     return (
-      <SafeAreaView style={styles.safeArea}>
-        <StatusBar barStyle={colors.statusBarStyle} />
-        
-        <View style={styles.header}>
-          <TouchableOpacity style={styles.backButton} onPress={() => router.back()}>
-            <Ionicons name="chevron-back" size={getResponsiveSize(24)} color={colors.text} />
-            <Text style={styles.backText}>Analysis</Text>
-          </TouchableOpacity>
-        </View>
-
-        <View style={styles.emptyState}>
-          <View style={styles.emptyIcon}>
-            <Ionicons name="analytics-outline" size={getResponsiveSize(64)} color={colors.textSecondary} />
-          </View>
-          <Text style={styles.emptyTitle}>No Task History</Text>
-          <Text style={styles.emptyText}>
-            Complete some tasks to see your productivity patterns here.
-          </Text>
-        </View>
-      </SafeAreaView>
+      <Screen>
+        {header}
+        <EmptyState
+          icon={BarChart3}
+          title="No Task History"
+          description="Complete some tasks to see your productivity patterns here."
+        />
+      </Screen>
     );
   }
 
   return (
-    <SafeAreaView style={styles.safeArea}>
-      <StatusBar barStyle={colors.statusBarStyle} />
-      
-      <View style={styles.header}>
-        <TouchableOpacity style={styles.backButton} onPress={() => router.back()}>
-          <Ionicons name="chevron-back" size={getResponsiveSize(24)} color={colors.text} />
-          <Text style={styles.backText}>Analysis</Text>
-        </TouchableOpacity>
-      </View>
+    <Screen>
+      {header}
 
       <ScrollView
-        style={styles.container}
+        className="flex-1"
         showsVerticalScrollIndicator={false}
         refreshControl={
-          <RefreshControl
-            refreshing={refreshing}
-            onRefresh={onRefresh}
-            tintColor={colors.text}
-          />
+          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor="#71717a" />
         }
-      >
-        <View style={styles.scrollContainer}>
-          {/* Time Range Selector */}
-          <View style={styles.timeRangeContainer}>
-            <TouchableOpacity
-              style={[
-                styles.timeRangeButton,
-                timeRange === 'weekly' && styles.timeRangeButtonActive,
-              ]}
-              onPress={() => setTimeRange('weekly')}
-            >
-              <Text
-                style={[
-                  styles.timeRangeText,
-                  timeRange === 'weekly' && styles.timeRangeTextActive,
-                ]}
-              >
-                Weekly
-              </Text>
-            </TouchableOpacity>
-            <TouchableOpacity
-              style={[
-                styles.timeRangeButton,
-                timeRange === 'monthly' && styles.timeRangeButtonActive,
-              ]}
-              onPress={() => setTimeRange('monthly')}
-            >
-              <Text
-                style={[
-                  styles.timeRangeText,
-                  timeRange === 'monthly' && styles.timeRangeTextActive,
-                ]}
-              >
-                Monthly
-              </Text>
-            </TouchableOpacity>
-            <TouchableOpacity
-              style={[
-                styles.timeRangeButton,
-                timeRange === 'yearly' && styles.timeRangeButtonActive,
-              ]}
-              onPress={() => setTimeRange('yearly')}
-            >
-              <Text
-                style={[
-                  styles.timeRangeText,
-                  timeRange === 'yearly' && styles.timeRangeTextActive,
-                ]}
-              >
-                Yearly
-              </Text>
-            </TouchableOpacity>
-          </View>
+        contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 40 }}>
+        {/* Time Range Selector */}
+        <View className="flex-row rounded-full border border-border bg-muted p-1">
+          {TIME_RANGES.map(range => (
+            <Button
+              key={range.value}
+              size="sm"
+              variant={timeRange === range.value ? 'default' : 'ghost'}
+              className="flex-1 rounded-full"
+              onPress={() => setTimeRange(range.value)}>
+              <Text>{range.label}</Text>
+            </Button>
+          ))}
+        </View>
 
-          {/* Stats */}
-          <View style={styles.statsContainer}>
-            <View style={styles.statItem}>
-              <Text style={styles.statValue}>{totalCompleted}</Text>
-              <Text style={styles.statLabel}>Total Tasks</Text>
-            </View>
-            <View style={styles.statItem}>
-              <Text style={styles.statValue}>{avgPerPeriod}</Text>
-              <Text style={styles.statLabel}>
-                {timeRange === 'weekly' ? 'Avg/Day' : timeRange === 'monthly' ? 'Avg/Week' : 'Avg/Month'}
+        {/* Stats */}
+        <View className="mt-5 flex-row gap-3">
+          <Card className="flex-1 gap-0 rounded-2xl py-0">
+            <CardContent className="items-center gap-1 p-4">
+              <Text className="text-2xl font-bold text-foreground">{totalCompleted}</Text>
+              <Text className="text-[10px] uppercase tracking-widest text-muted-foreground">
+                Total Tasks
               </Text>
-            </View>
-          </View>
+            </CardContent>
+          </Card>
 
-          {/* Chart */}
-          <View style={styles.chartContainer}>
-            <Text style={styles.chartTitle}>Tasks Completed</Text>
-            <View style={styles.chart}>
-              {chartData.map((point, index) => {
-                const height = maxCount > 0 ? (point.count / maxCount) * 100 : 0;
-                return (
-                  <View key={index} style={styles.barContainer}>
-                    {point.count > 0 && (
-                      <Text style={styles.barCount}>{point.count}</Text>
-                    )}
-                    <View
-                      style={[
-                        styles.bar,
-                        { height: `${Math.max(2, height)}%` },
-                      ]}
-                    />
-                  </View>
-                );
-              })}
+          <Card className="flex-1 gap-0 rounded-2xl py-0">
+            <CardContent className="items-center gap-1 p-4">
+              <Text className="text-2xl font-bold text-foreground">{avgPerPeriod}</Text>
+              <Text className="text-[10px] uppercase tracking-widest text-muted-foreground">
+                {avgLabel}
+              </Text>
+            </CardContent>
+          </Card>
+        </View>
+
+        {/* Chart */}
+        <SectionTitle>Tasks Completed</SectionTitle>
+        <Card className="gap-0 rounded-2xl py-0">
+          <CardContent className="p-4">
+            <View className="flex-row items-center justify-between gap-2">
+              <Text className="text-sm text-muted-foreground">{rangeLabel}</Text>
+              <Badge variant="secondary" className="rounded-full">
+                <Text>{totalCompleted} completed</Text>
+              </Badge>
             </View>
-            <View style={styles.labelsContainer}>
+
+            <Separator className="my-3" />
+
+            <View className="gap-3">
               {chartData.map((point, index) => (
-                <Text key={index} style={styles.label}>
-                  {point.label}
-                </Text>
+                <View key={index} className="gap-1.5">
+                  <View className="flex-row items-center justify-between">
+                    <Text className="text-xs text-muted-foreground">{point.label}</Text>
+                    <Text className="text-xs font-medium text-foreground">{point.count}</Text>
+                  </View>
+                  <Progress
+                    value={maxCount > 0 ? (point.count / maxCount) * 100 : 0}
+                    className="h-2"
+                  />
+                </View>
               ))}
             </View>
-          </View>
-        </View>
+          </CardContent>
+        </Card>
       </ScrollView>
-    </SafeAreaView>
+    </Screen>
   );
 }

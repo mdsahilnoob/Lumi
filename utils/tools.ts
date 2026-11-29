@@ -241,6 +241,10 @@ const clientToolsSchema = [
           description:
             'Optional hex color code for the habit. If not provided, a random pastel color will be assigned.',
         },
+        goal_per_week: {
+          type: 'number',
+          description: 'Optional weekly target (1-7). Defaults to 7.',
+        },
       },
       required: ['title'],
     },
@@ -269,6 +273,10 @@ const clientToolsSchema = [
         color: { type: 'string', description: 'New hex color code for the habit' },
         archived: { type: 'boolean', description: 'Whether the habit is archived' },
         position: { type: 'number', description: 'Position/order of the habit' },
+        goal_per_week: {
+          type: 'number',
+          description: 'Weekly target (1-7)',
+        },
       },
       required: ['id'],
     },
@@ -583,6 +591,50 @@ const clientTools = {
       }
 
       await db.updateTask(id, updates);
+
+      // Recurring tasks: completing an occurrence creates the next one and
+      // keeps the completed row for history/streaks.
+      if (updates.status === 'done' && task?.status !== 'done' && task?.recurrence) {
+        const interval = Math.max(1, task.recurrence_interval ?? 1);
+        const bump = (date: DateTime) => {
+          if (task.recurrence === 'daily') return date.plus({ days: 1 });
+          if (task.recurrence === 'weekly') return date.plus({ weeks: 1 });
+          if (task.recurrence === 'monthly') return date.plus({ months: 1 });
+          return date.plus({ days: interval });
+        };
+
+        let next: DateTime<boolean> = DateTime.fromISO(
+          task.due_date || task.reminder_date || DateTime.now().toISO()
+        );
+        if (!next.isValid) next = DateTime.now();
+
+        let safety = 0;
+        while (next <= DateTime.now() && safety < 400) {
+          next = bump(next);
+          safety++;
+        }
+
+        const nextTask = await db.addTask({
+          title: task.title,
+          description: task.description ?? null,
+          status: 'todo',
+          due_date: next.toISO(),
+          reminder_date: next.toISO(),
+          completed_at: null,
+          recurrence: task.recurrence,
+          recurrence_interval: task.recurrence_interval ?? null,
+        });
+
+        if (nextTask?.id) {
+          await scheduleNotification(
+            nextTask.title,
+            nextTask.description ?? null,
+            next as DateTime,
+            taskNotificationId(nextTask.id)
+          );
+        }
+      }
+
       const updatedTasks = await db.getAllTasks();
       const updatedTask = updatedTasks.find(t => t.id === id);
       return { success: true, task: updatedTask };
@@ -733,6 +785,7 @@ const clientTools = {
         title,
         completions: {},
         color: color || '#FFB3BA', // Default to first pastel color if none provided
+        goal_per_week: 7,
       });
       return { success: true, id: habit.id };
     } catch (error) {
@@ -758,6 +811,7 @@ const clientTools = {
     completions,
     archived,
     position,
+    goal_per_week,
   }: {
     id: string;
     title?: string;
@@ -765,6 +819,7 @@ const clientTools = {
     completions?: Record<string, boolean>;
     archived?: boolean;
     position?: number;
+    goal_per_week?: number;
   }) => {
     try {
       await db.updateHabit(Number(id), {
@@ -773,6 +828,7 @@ const clientTools = {
         ...(completions !== undefined && { completions }),
         ...(archived !== undefined && { archived }),
         ...(position !== undefined && { position }),
+        ...(goal_per_week !== undefined && { goal_per_week }),
       });
       return { success: true };
     } catch (error) {
@@ -919,6 +975,16 @@ export const scheduleNotification = async (
           pressAction: {
             id: 'default',
           },
+          actions: [
+            {
+              title: 'Done',
+              pressAction: { id: 'done' },
+            },
+            {
+              title: 'Snooze 10 min',
+              pressAction: { id: 'snooze' },
+            },
+          ],
         },
       },
       trigger

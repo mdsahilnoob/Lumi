@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
-import { Alert, Linking, View } from 'react-native';
+import { Alert, Linking, Pressable, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import {
+  Archive,
   Bell,
   ChevronDown,
   ChevronRight,
@@ -23,6 +24,9 @@ import { Icon } from '@/components/ui/icon';
 import { IconButton } from '@/components/app/icon-button';
 import type { ThemeMode } from './store/themeStore';
 import { useThemeStore } from './store/themeStore';
+import { useAccentStore, ACCENTS, type Accent } from './store/accentStore';
+import { useLanguageStore } from './store/languageStore';
+import { useTranslation } from '@/utils/i18n';
 import { useUserStore } from './store/userStore';
 import { ReflectionReminderService } from '@/utils/reflectionReminder';
 
@@ -35,6 +39,9 @@ const THEME_OPTIONS: { value: ThemeMode; label: string }[] = [
 export default function SettingsPage() {
   const router = useRouter();
   const { mode, setTheme } = useThemeStore();
+  const { accent, setAccent } = useAccentStore();
+  const { language, setLanguage } = useLanguageStore();
+  const { t } = useTranslation();
   const {
     username,
     updateUsername,
@@ -68,7 +75,7 @@ export default function SettingsPage() {
   return (
     <Screen>
       <ScreenHeader
-        title="Settings"
+        title={t('settings.title')}
         left={
           <IconButton
             icon={ChevronRight}
@@ -80,7 +87,7 @@ export default function SettingsPage() {
       />
 
       <View className="flex-1 px-5">
-        <SectionTitle>Profile</SectionTitle>
+        <SectionTitle>{t('settings.profile')}</SectionTitle>
         <Card className="rounded-2xl">
           <CardContent className="p-4">
             {isEditingUsername ? (
@@ -124,13 +131,13 @@ export default function SettingsPage() {
           </CardContent>
         </Card>
 
-        <SectionTitle>Appearance</SectionTitle>
+        <SectionTitle>{t('settings.appearance')}</SectionTitle>
         <Card className="rounded-2xl">
           <CardContent className="gap-4 p-4">
             <View className="flex-row items-center justify-between">
               <View className="flex-row items-center gap-3">
                 <Icon as={mode === 'dark' ? Moon : Sun} size={18} />
-                <Text className="text-base">Theme</Text>
+                <Text className="text-base">{t('settings.theme')}</Text>
               </View>
               <Text className="text-sm capitalize text-muted-foreground">{mode}</Text>
             </View>
@@ -142,21 +149,63 @@ export default function SettingsPage() {
                   variant={mode === option.value ? 'default' : 'outline'}
                   className="flex-1 rounded-full"
                   onPress={() => setTheme(option.value)}>
-                  <Text>{option.label}</Text>
+                  <Text>{t(`settings.${option.value}` as any)}</Text>
                 </Button>
               ))}
+            </View>
+
+            <View className="gap-2">
+              <Text className="text-sm text-muted-foreground">{t('settings.accent')}</Text>
+              <View className="flex-row gap-3">
+                {(Object.keys(ACCENTS) as Accent[]).map(key => (
+                  <Pressable
+                    key={key}
+                    accessibilityLabel={`${ACCENTS[key].label} accent`}
+                    onPress={() => setAccent(key)}
+                    className={
+                      accent === key
+                        ? 'size-8 items-center justify-center rounded-full border-2 border-foreground'
+                        : 'size-8 items-center justify-center rounded-full border-2 border-transparent'
+                    }>
+                    <View
+                      className="size-6 rounded-full"
+                      style={{ backgroundColor: ACCENTS[key].preview }}
+                    />
+                  </Pressable>
+                ))}
+              </View>
             </View>
           </CardContent>
         </Card>
 
-        <SectionTitle>Reminders</SectionTitle>
+        <SectionTitle>{t('settings.language')}</SectionTitle>
+        <Card className="rounded-2xl">
+          <CardContent className="flex-row gap-2 p-4">
+            <Button
+              variant={language === 'en' ? 'default' : 'outline'}
+              className="flex-1 rounded-full"
+              onPress={() => setLanguage('en')}>
+              <Text>English</Text>
+            </Button>
+            <Button
+              variant={language === 'hi' ? 'default' : 'outline'}
+              className="flex-1 rounded-full"
+              onPress={() => setLanguage('hi')}>
+              <Text>हिन्दी</Text>
+            </Button>
+          </CardContent>
+        </Card>
+
+        <SectionTitle>{t('settings.reminders')}</SectionTitle>
         <Card className="rounded-2xl">
           <CardContent className="flex-row items-center justify-between p-4">
             <View className="flex-1 flex-row items-center gap-3">
               <Icon as={Bell} size={18} />
               <View className="flex-1">
-                <Text className="text-base">Daily reflection reminders</Text>
-                <Text className="text-xs text-muted-foreground">A gentle nudge at 9 PM</Text>
+                <Text className="text-base">{t('settings.dailyReflection')}</Text>
+                <Text className="text-xs text-muted-foreground">
+                  {t('settings.reminderHint')}
+                </Text>
               </View>
             </View>
             <Switch
@@ -177,7 +226,29 @@ export default function SettingsPage() {
           </CardContent>
         </Card>
 
-        <SectionTitle>Support</SectionTitle>
+        <SectionTitle>{t('settings.data')}</SectionTitle>
+        <Card className="rounded-2xl">
+          <CardContent className="flex-row items-center justify-between p-4">
+            <View className="flex-1 flex-row items-center gap-3">
+              <Icon as={Archive} size={18} />
+              <View className="flex-1">
+                <Text className="text-base">{t('settings.backupRestore')}</Text>
+                <Text className="text-xs text-muted-foreground">
+                  {t('settings.backupHint')}
+                </Text>
+              </View>
+            </View>
+            <Button
+              variant="outline"
+              size="sm"
+              className="rounded-full"
+              onPress={() => router.push('/backup')}>
+              <Text>{t('settings.open')}</Text>
+            </Button>
+          </CardContent>
+        </Card>
+
+        <SectionTitle>{t('settings.support')}</SectionTitle>
         <Card className="rounded-2xl">
           <CardContent className="p-0">
             <Button

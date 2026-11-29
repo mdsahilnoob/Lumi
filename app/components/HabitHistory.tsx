@@ -1,10 +1,11 @@
 import React, { useState } from 'react';
-import { View, StyleSheet } from 'react-native';
+import { View } from 'react-native';
 import { Calendar } from 'react-native-calendars';
+import { useColorScheme } from 'nativewind';
 import { useHabitStore } from '@/app/store/habitStore';
 import type { Habit } from '@/utils/database';
 import { DateTime } from 'luxon';
-import { useTheme } from '@/hooks/useTheme';
+import { THEME } from '@/lib/theme';
 
 interface HabitHistoryProps {
   habit: Habit;
@@ -14,13 +15,14 @@ interface HabitHistoryProps {
   initialYear?: number;
 }
 
-export const HabitHistory: React.FC<HabitHistoryProps> = ({ 
-  habit, 
-  onMonthChange, 
-  initialMonth, 
-  initialYear 
+export const HabitHistory: React.FC<HabitHistoryProps> = ({
+  habit,
+  onMonthChange,
+  initialMonth,
+  initialYear,
 }) => {
-  const { colors, createThemedStyles, isDark } = useTheme();
+  const { colorScheme } = useColorScheme();
+  const palette = THEME[colorScheme === 'dark' ? 'dark' : 'light'];
   const updateProgress = useHabitStore(state => state.updateHabitProgress);
   const [selectedDate, setSelectedDate] = useState<string | null>(null);
   const [visibleMonth, setVisibleMonth] = useState<number>(initialMonth ?? DateTime.now().month);
@@ -42,7 +44,7 @@ export const HabitHistory: React.FC<HabitHistoryProps> = ({
   // Convert habit completions to marked dates format
   const markedDates = React.useMemo(() => {
     const dates: { [key: string]: any } = {};
-    
+
     // Add completed dates
     Object.entries(habit.completions).forEach(([date, completed]) => {
       if (completed) {
@@ -61,10 +63,10 @@ export const HabitHistory: React.FC<HabitHistoryProps> = ({
       const dtSel = DateTime.fromISO(selectedDate);
       const isInVisibleMonth = dtSel.isValid && dtSel.year === visibleYear && dtSel.month === visibleMonth;
       if (isInVisibleMonth && !dates[selectedDate]?.selected) {
-      dates[selectedDate] = {
-        selected: true,
-        selectedColor: '#F5A6B9',
-      };
+        dates[selectedDate] = {
+          selected: true,
+          selectedColor: '#F5A6B9',
+        };
       }
     }
 
@@ -88,16 +90,8 @@ export const HabitHistory: React.FC<HabitHistoryProps> = ({
     }
   };
 
-  const styles = createThemedStyles(colors => ({
-    container: {
-      backgroundColor: colors.surface,
-      borderRadius: 12,
-      overflow: 'hidden'
-    },
-  }));
-
   return (
-    <View style={styles.container}>
+    <View className="overflow-hidden rounded-2xl border border-border bg-card">
       <Calendar
         current={DateTime.fromObject({ year: visibleYear, month: visibleMonth, day: 1 }).toISODate() || undefined}
         onDayPress={handleDayPress}
@@ -109,16 +103,16 @@ export const HabitHistory: React.FC<HabitHistoryProps> = ({
         }}
         disableAllTouchEventsForDisabledDays={true}
         theme={{
-          backgroundColor: colors.surface,
-          calendarBackground: colors.card,
-          textSectionTitleColor: colors.textSecondary,
+          backgroundColor: palette.card,
+          calendarBackground: palette.card,
+          textSectionTitleColor: palette.mutedForeground,
           selectedDayBackgroundColor: habit.color,
-          selectedDayTextColor: colors.primaryText,
-          todayTextColor: colors.text,
-          dayTextColor: colors.text,
-          textDisabledColor: colors.textTertiary,
+          selectedDayTextColor: palette.primaryForeground,
+          todayTextColor: palette.foreground,
+          dayTextColor: palette.foreground,
+          textDisabledColor: palette.border,
           dotColor: habit.color,
-          monthTextColor: colors.text,
+          monthTextColor: palette.foreground,
           textMonthFontFamily: 'MonaSans-Medium',
           textDayFontFamily: 'MonaSans-Regular',
           textDayHeaderFontFamily: 'MonaSans-Regular',
@@ -131,5 +125,3 @@ export const HabitHistory: React.FC<HabitHistoryProps> = ({
     </View>
   );
 };
-
- 

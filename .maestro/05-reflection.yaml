@@ -1,0 +1,10 @@
+appId: com.lumi.mobile
+name: Write a reflection
+---
+- launchApp
+- tapOn: "Reflections"
+- tapOn: "How was your day?"
+- inputText: "A calm and productive day."
+- tapOn:
+    id: "input-action"
+- assertVisible: "A calm and productive day."

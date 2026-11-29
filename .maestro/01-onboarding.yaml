@@ -1,0 +1,12 @@
+appId: com.lumi.mobile
+name: Onboarding
+---
+- launchApp:
+    clearState: true
+- assertVisible: "Welcome to Lumi"
+- tapOn: "Enter your name"
+- inputText: "Ada"
+- tapOn: "Continue"
+- assertVisible: "Skip"
+- tapOn: "Skip"
+- assertVisible: "Hello Ada"
