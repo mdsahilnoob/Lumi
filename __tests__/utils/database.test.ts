@@ -1,0 +1,363 @@
+/**
+ * Database layer tests.
+ *
+ * `react-native-sqlite-storage` is faked in jest.setup.js. These tests assert
+ * the SQL that DatabaseManager emits and the way it (de)serializes values —
+ * the parts that are easy to break during refactors.
+ */
+
+import { db } from '@/utils/database';
+
+const { executeSql } = (globalThis as any).__lumiMocks as { executeSql: jest.Mock };
+
+type Row = Record<string, any>;
+
+const rowsOf = (items: Row[]) => ({
+  length: items.length,
+  item: (index: number) => items[index],
+});
+
+const ok = (items: Row[] = [], insertId = 1) => [{ insertId, rows: rowsOf(items) }];
+
+let initSql: string[] = [];
+
+beforeAll(async () => {
+  executeSql.mockClear();
+  await db.init();
+  initSql = executeSql.mock.calls.map(([sql]) => String(sql));
+});
+
+beforeEach(() => {
+  executeSql.mockReset();
+  executeSql.mockResolvedValue(ok());
+});
+
+describe('init', () => {
+  it('creates every table on first launch', () => {
+    const sql = initSql.join('\n');
+
+    expect(sql).toContain('CREATE TABLE IF NOT EXISTS tasks');
+    expect(sql).toContain('CREATE TABLE IF NOT EXISTS memories');
+    expect(sql).toContain('CREATE TABLE IF NOT EXISTS habits');
+    expect(sql).toContain('CREATE TABLE IF NOT EXISTS reflections');
+    expect(sql).toContain('CREATE TABLE IF NOT EXISTS recurring_reminders');
+  });
+
+  it('adds the completed_at/archived/position columns for legacy databases', () => {
+    const sql = initSql.join('\n');
+
+    expect(sql).toContain('ALTER TABLE tasks ADD COLUMN completed_at');
+    expect(sql).toContain('ALTER TABLE habits ADD COLUMN archived');
+    expect(sql).toContain('ALTER TABLE habits ADD COLUMN position');
+  });
+
+  it('is idempotent — a second init does not touch the database', async () => {
+    executeSql.mockClear();
+
+    await db.init();
+
+    expect(executeSql).not.toHaveBeenCalled();
+  });
+});
+
+describe('tasks', () => {
+  const createdTask: Row = {
+    id: 42,
+    title: 'Buy milk',
+    description: null,
+    due_date: null,
+    reminder_date: null,
+    status: 'todo',
+    created_at: '2026-03-04 10:00:00',
+    completed_at: null,
+  };
+
+  it('inserts a task with bound parameters and returns the created row', async () => {
+    executeSql
+      .mockResolvedValueOnce(ok([], 42))
+      .mockResolvedValueOnce(ok([createdTask]));
+
+    const task = await db.addTask({
+      title: 'Buy milk',
+      description: null,
+      due_date: null,
+      reminder_date: null,
+      status: 'todo',
+    });
+
+    const [insertSql, insertParams] = executeSql.mock.calls[0];
+    expect(insertSql).toContain('INSERT INTO tasks');
+    expect(insertParams).toEqual(['Buy milk', null, null, null, 'todo']);
+    expect(task.id).toBe(42);
+    expect(task.title).toBe('Buy milk');
+  });
+
+  it('coalesces optional strings to NULL instead of undefined', async () => {
+    executeSql.mockResolvedValueOnce(ok([], 1)).mockResolvedValueOnce(ok([createdTask]));
+
+    await db.addTask({ title: 'No extras', status: 'todo' });
+
+    expect(executeSql.mock.calls[0][1]).toEqual(['No extras', null, null, null, 'todo']);
+  });
+
+  it('sets completed_at when a task is marked done', async () => {
+    await db.updateTask(7, { status: 'done' });
+
+    const [sql, params] = executeSql.mock.calls[0];
+    expect(sql).toBe('UPDATE tasks SET status = ?, completed_at = ? WHERE id = ?;');
+    expect(params[0]).toBe('done');
+    expect(typeof params[1]).toBe('string');
+    expect(Number.isNaN(Date.parse(params[1]))).toBe(false);
+    expect(params[2]).toBe(7);
+  });
+
+  it('clears completed_at when a task is moved back to todo', async () => {
+    await db.updateTask(7, { status: 'todo' });
+
+    const [, params] = executeSql.mock.calls[0];
+    expect(params[1]).toBeNull();
+  });
+
+  it('orders the task list by due date, then reminder date', async () => {
+    executeSql.mockResolvedValueOnce(ok([createdTask]));
+
+    const tasks = await db.getAllTasks();
+
+    expect(executeSql.mock.calls[0][0]).toContain(
+      'ORDER BY COALESCE(due_date, reminder_date, datetime("now")) ASC'
+    );
+    expect(tasks).toHaveLength(1);
+  });
+
+  it('interpolates the history window into the query', async () => {
+    executeSql.mockResolvedValueOnce(ok([]));
+
+    await db.getTaskHistory(7);
+
+    expect(executeSql.mock.calls[0][0]).toContain('-7 days');
+  });
+
+  it('deletes by bound id', async () => {
+    await db.deleteTask(9);
+
+    expect(executeSql.mock.calls[0][0]).toBe('DELETE FROM tasks WHERE id = ?;');
+    expect(executeSql.mock.calls[0][1]).toEqual([9]);
+  });
+});
+
+describe('memories', () => {
+  it('serializes tags to JSON on insert and parses them on read', async () => {
+    executeSql
+      .mockResolvedValueOnce(ok([], 3))
+      .mockResolvedValueOnce(
+        ok([
+          {
+            id: 3,
+            title: 'Idea',
+            content: 'Remember this',
+            date: '2026-03-04',
+            tags: '["idea","product"]',
+            created_at: '2026-03-04 10:00:00',
+          },
+        ])
+      );
+
+    const memory = await db.addMemory({
+      title: 'Idea',
+      content: 'Remember this',
+      date: '2026-03-04',
+      tags: ['idea', 'product'],
+    });
+
+    expect(executeSql.mock.calls[0][1][3]).toBe('["idea","product"]');
+    expect(memory.tags).toEqual(['idea', 'product']);
+  });
+
+  it('parses tags for every row returned by getAllMemories', async () => {
+    executeSql.mockResolvedValueOnce(
+      ok([
+        { id: 1, title: 'A', content: '', date: '2026-03-01', tags: '["x"]', created_at: '' },
+        { id: 2, title: 'B', content: '', date: '2026-03-02', tags: '[]', created_at: '' },
+      ])
+    );
+
+    const memories = await db.getAllMemories();
+
+    expect(memories.map(m => m.tags)).toEqual([['x'], []]);
+  });
+
+  it('serializes tags on update', async () => {
+    await db.updateMemory(1, { tags: ['later'] });
+
+    expect(executeSql.mock.calls[0][0]).toBe('UPDATE memories SET tags = ? WHERE id = ?;');
+    expect(executeSql.mock.calls[0][1]).toEqual(['["later"]', 1]);
+  });
+});
+
+describe('habits', () => {
+  it('appends a new habit at max(position) + 1', async () => {
+    executeSql
+      .mockResolvedValueOnce(ok([{ maxPosition: 4 }]))
+      .mockResolvedValueOnce(ok([], 10))
+      .mockResolvedValueOnce(
+        ok([
+          {
+            id: 10,
+            title: 'Read',
+            completions: '{}',
+            color: '#ffffff',
+            archived: 0,
+            position: 5,
+            created_at: '2026-03-04 10:00:00',
+          },
+        ])
+      );
+
+    const habit = await db.addHabit({ title: 'Read', completions: {}, color: '#ffffff' });
+
+    expect(executeSql.mock.calls[1][1]).toEqual(['Read', '{}', '#ffffff', 0, 5]);
+    expect(habit.position).toBe(5);
+    expect(habit.archived).toBe(false);
+    expect(habit.completions).toEqual({});
+  });
+
+  it('stores archived habits as 1', async () => {
+    executeSql
+      .mockResolvedValueOnce(ok([{ maxPosition: null }]))
+      .mockResolvedValueOnce(ok([], 1))
+      .mockResolvedValueOnce(
+        ok([
+          {
+            id: 1,
+            title: 'Old',
+            completions: '{}',
+            color: '#fff',
+            archived: 1,
+            position: 1,
+            created_at: '',
+          },
+        ])
+      );
+
+    const habit = await db.addHabit({
+      title: 'Old',
+      completions: {},
+      color: '#fff',
+      archived: true,
+    });
+
+    expect(executeSql.mock.calls[1][1][3]).toBe(1);
+    expect(habit.archived).toBe(true);
+  });
+
+  it('JSON-encodes completions and converts booleans on update', async () => {
+    await db.updateHabit(10, {
+      completions: { '2026-03-04': true },
+      archived: true,
+    });
+
+    const [sql, params] = executeSql.mock.calls[0];
+    expect(sql).toBe('UPDATE habits SET completions = ?, archived = ? WHERE id = ?;');
+    expect(params).toEqual(['{"2026-03-04":true}', 1, 10]);
+  });
+
+  it('parses completions when reading active habits', async () => {
+    executeSql.mockResolvedValueOnce(
+      ok([
+        {
+          id: 1,
+          title: 'Read',
+          completions: '{"2026-03-04":true}',
+          color: '#fff',
+          archived: 0,
+          position: 1,
+          created_at: '',
+        },
+      ])
+    );
+
+    const habits = await db.getAllHabits();
+
+    expect(habits[0].completions).toEqual({ '2026-03-04': true });
+    expect(executeSql.mock.calls[0][0]).toContain('archived = 0 OR archived IS NULL');
+  });
+});
+
+describe('reflections', () => {
+  it('inserts and returns the created reflection', async () => {
+    executeSql.mockResolvedValueOnce(ok([], 8)).mockResolvedValueOnce(
+      ok([
+        {
+          id: 8,
+          date: '2026-03-04',
+          content: 'Good day',
+          created_at: '2026-03-04 21:00:00',
+        },
+      ])
+    );
+
+    const reflection = await db.addReflection({ date: '2026-03-04', content: 'Good day' });
+
+    expect(executeSql.mock.calls[0][1]).toEqual(['2026-03-04', 'Good day']);
+    expect(reflection.id).toBe(8);
+  });
+
+  it('returns reflections newest first', async () => {
+    executeSql.mockResolvedValueOnce(ok([]));
+
+    await db.getAllReflections();
+
+    expect(executeSql.mock.calls[0][0]).toContain('ORDER BY date DESC');
+  });
+});
+
+describe('recurring reminders', () => {
+  it('binds nullable rule fields correctly', async () => {
+    executeSql.mockResolvedValueOnce(ok([], 4)).mockResolvedValueOnce(
+      ok([
+        {
+          id: 4,
+          title: 'Meds',
+          description: null,
+          rule_type: 'every_n_days',
+          interval: 2,
+          day_of_week: null,
+          day_of_month: null,
+          time_hour: 9,
+          time_minute: 0,
+          next_occurrence: '2026-03-06T09:00:00.000+05:30',
+          active: 1,
+          created_at: '',
+        },
+      ])
+    );
+
+    await db.addRecurringReminder({
+      title: 'Meds',
+      rule_type: 'every_n_days',
+      interval: 2,
+      time_hour: 9,
+      time_minute: 0,
+      next_occurrence: '2026-03-06T09:00:00.000+05:30',
+    });
+
+    expect(executeSql.mock.calls[0][1]).toEqual([
+      'Meds',
+      null,
+      'every_n_days',
+      2,
+      null,
+      null,
+      9,
+      0,
+      '2026-03-06T09:00:00.000+05:30',
+      1,
+    ]);
+  });
+
+  it('converts boolean updates to 0/1', async () => {
+    await db.updateRecurringReminder(4, { active: false });
+
+    expect(executeSql.mock.calls[0][1]).toEqual([0, 4]);
+  });
+});
