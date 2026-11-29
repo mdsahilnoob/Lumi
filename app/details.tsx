@@ -33,11 +33,11 @@ const DetailsPage = () => {
   const [textContent, setTextContent] = React.useState<string>(item.content);
   const [tags, setTags] = React.useState<string>(item.tags?.join(', ') || '');
   const [isEditing, setIsEditing] = React.useState<boolean>(false);
-  const scrollViewRef = React.useRef<ScrollView>(null);
-  const saveTimeoutRef = useRef<NodeJS.Timeout>();
-  const titleInputRef = React.useRef<TextInput>(null);
-  const tagsInputRef = React.useRef<TextInput>(null);
-  const contentInputRef = React.useRef<TextInput>(null);
+  const scrollViewRef = React.useRef<React.ComponentRef<typeof ScrollView>>(null);
+  const saveTimeoutRef = useRef<NodeJS.Timeout | undefined>(undefined);
+  const titleInputRef = React.useRef<React.ComponentRef<typeof TextInput>>(null);
+  const tagsInputRef = React.useRef<React.ComponentRef<typeof TextInput>>(null);
+  const contentInputRef = React.useRef<React.ComponentRef<typeof TextInput>>(null);
 
   React.useEffect(() => {
     const keyboardDidShowListener = Keyboard.addListener('keyboardDidShow', () => {
@@ -191,7 +191,7 @@ const DetailsPage = () => {
 
   return (
     <SafeAreaView style={styles.safeArea}>
-      <StatusBar barStyle={colors.statusBarStyle} backgroundColor={colors.statusBarBackground} />
+      <StatusBar barStyle={colors.statusBarStyle} />
 
       {/* Header */}
       <View style={styles.header}>

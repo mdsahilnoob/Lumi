@@ -332,7 +332,7 @@ export default function HabitDetail() {
   };
 
   const changeColor = async (c: string) => {
-    if (!habit.id) return;
+    if (!habit?.id) return;
     setSelectedColor(c);
     await updateHabitColor(habit.id.toString(), c);
   };
@@ -340,7 +340,7 @@ export default function HabitDetail() {
   const calendarShotRef = React.useRef<ViewShot>(null);
 
   const handleArchiveToggle = async () => {
-    if (!habit.id) return;
+    if (!habit?.id) return;
     if (habit.archived) {
       await unarchiveHabit(habit.id.toString());
     } else {
@@ -350,7 +350,7 @@ export default function HabitDetail() {
   };
 
   const handleDelete = () => {
-    if (!habit.id) return;
+    if (!habit?.id) return;
     Alert.alert(
       'Delete Streak',
       `Are you sure you want to delete "${habit.title}"? This action cannot be undone.`,
@@ -385,6 +385,7 @@ export default function HabitDetail() {
   };
 
   const handleShareCalendar = async () => {
+    if (!habit) return;
     try {
       const uri = await captureCalendar();
       if (!uri) return;

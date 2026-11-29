@@ -53,7 +53,7 @@ const SwipeableTaskItem = ({
   const itemOpacity = useSharedValue(1);
   const screenWidth = Dimensions.get('window').width;
   const [editText, setEditText] = React.useState(task.title);
-  const editInputRef = React.useRef<TextInput>(null);
+  const editInputRef = React.useRef<React.ComponentRef<typeof TextInput>>(null);
 
   const DELETE_THRESHOLD = 0.3; // 30% of screen width to trigger delete
   const REVEAL_THRESHOLD = 0.15; // 15% of screen width to reveal delete button

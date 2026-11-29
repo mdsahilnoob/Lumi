@@ -17,6 +17,10 @@ expo-env.d.ts
 *.key
 *.mobileprovision
 
+# Android release signing — never commit these
+android/app/lumi-release-key.keystore
+android/keystore.properties
+
 # Metro
 .metro-health-check*
 
@@ -35,5 +39,8 @@ yarn-error.*
 
 # typescript
 *.tsbuildinfo
+
+# tests
+coverage/
 
 app-example
