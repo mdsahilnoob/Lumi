@@ -33,7 +33,7 @@ const TodayWidget = (props: TodayWidgetProps, environment: WidgetEnvironment) =>
         </Text>
       ))}
 
-      <Link label="+ Quick add" destination="myapp://quick-capture" />
+      <Link label={props.labels.quickAdd} destination="myapp://quick-capture" />
     </VStack>
   );
 };
@@ -42,4 +42,9 @@ export default createWidget<TodayWidgetProps>('TodayWidget', TodayWidget, {
   updatedAt: '',
   tasks: [],
   habits: [],
+  labels: {
+    noTasks: 'No tasks for today',
+    openToAdd: 'Open Lumi to add',
+    quickAdd: '+ Quick add',
+  },
 });

@@ -17,11 +17,13 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Icon } from '@/components/ui/icon';
 import { cn } from '@/lib/utils';
+import { useTranslation } from '@/utils/i18n';
 
 const WEEKLY_GOAL_OPTIONS = [1, 2, 3, 4, 5, 6, 7] as const;
 
 export default function HabitDetail() {
   const router = useRouter();
+  const { t } = useTranslation();
   const params = useLocalSearchParams();
   const habitId = Number(params.id);
   const { habits, refreshHabits, updateHabitColor, archiveHabit, unarchiveHabit, deleteHabit } =
@@ -178,12 +180,12 @@ export default function HabitDetail() {
   const handleDelete = () => {
     if (!habit?.id) return;
     Alert.alert(
-      'Delete Streak',
-      `Are you sure you want to delete "${habit.title}"? This action cannot be undone.`,
+      t('habit.deleteTitle'),
+      t('habit.deleteMessage', { title: habit.title }),
       [
-        { text: 'Cancel', style: 'cancel' },
+        { text: t('common.cancel'), style: 'cancel' },
         {
-          text: 'Delete',
+          text: t('common.delete'),
           style: 'destructive',
           onPress: async () => {
             await deleteHabit(habit.id!.toString());
@@ -205,7 +207,7 @@ export default function HabitDetail() {
       return null;
     } catch (error) {
       console.error('Error capturing calendar:', error);
-      Alert.alert('Error', 'Failed to capture calendar image');
+      Alert.alert(t('habit.captureErrorTitle'), t('habit.captureError'));
       return null;
     }
   };
@@ -217,12 +219,18 @@ export default function HabitDetail() {
       if (!uri) return;
 
       const monthName = DateTime.fromObject({ year: visibleYear, month: visibleMonth }).toFormat('MMMM yyyy');
-      const timeframe = isCurrentMonth ? 'this month so far' : `in ${monthName}`;
+      const timeframe = isCurrentMonth
+        ? t('habit.thisMonthSoFar')
+        : t('habit.inMonth', { month: monthName });
 
       await Share.open({
         url: uri,
-        message: `My ${habit.title} progress - ${completionRate}% completion rate ${timeframe}!`,
-        title: 'Share Habit Progress',
+        message: t('habit.shareMessage', {
+          title: habit.title,
+          rate: completionRate,
+          timeframe,
+        }),
+        title: t('habit.shareTitle'),
       });
     } catch (error: any) {
       console.error('Error sharing calendar:', error);
@@ -241,8 +249,8 @@ export default function HabitDetail() {
   return (
     <Screen>
       <ScreenHeader
-        title="Habit"
-        left={<IconButton icon={ArrowLeft} label="Back" onPress={() => router.back()} />}
+        title={t('habit.title')}
+        left={<IconButton icon={ArrowLeft} label={t('common.back')} onPress={() => router.back()} />}
       />
 
       <ScrollView
@@ -261,7 +269,7 @@ export default function HabitDetail() {
                   returnKeyType="done"
                   onSubmitEditing={saveTitle}
                 />
-                <IconButton icon={Check} label="Save title" onPress={saveTitle} />
+                <IconButton icon={Check} label={t('habit.saveTitle')} onPress={saveTitle} />
               </>
             ) : (
               <>
@@ -270,7 +278,7 @@ export default function HabitDetail() {
                 </Text>
                 <IconButton
                   icon={Pencil}
-                  label="Edit title"
+                  label={t('habit.editTitle')}
                   onPress={() => setIsEditingTitle(true)}
                 />
               </>
@@ -280,12 +288,14 @@ export default function HabitDetail() {
 
         <View className="mb-3 flex-row gap-3">
           <Card className="flex-1 rounded-2xl px-3 py-3">
-            <Text className="text-xl font-bold">{getLongestStreakInMonth()} days</Text>
-            <Text className="text-xs text-muted-foreground">Longest streak</Text>
+            <Text className="text-xl font-bold">
+              {t('habit.daysCount', { count: getLongestStreakInMonth() })}
+            </Text>
+            <Text className="text-xs text-muted-foreground">{t('habit.longestStreak')}</Text>
           </Card>
           <Card className="flex-1 rounded-2xl px-3 py-3">
             <Text className="text-xl font-bold">{completionRate}%</Text>
-            <Text className="text-xs text-muted-foreground">Completion rate</Text>
+            <Text className="text-xs text-muted-foreground">{t('habit.completionRate')}</Text>
           </Card>
         </View>
 
@@ -293,10 +303,14 @@ export default function HabitDetail() {
           <View className="flex-row items-center justify-between">
             <Text className="flex-1 text-base font-semibold">
               {isCurrentMonth
-                ? 'Monthly Stats'
-                : `Stats - ${DateTime.fromObject({ year: visibleYear, month: visibleMonth }).toFormat('MMMM yyyy')}`}
+                ? t('habit.monthlyStats')
+                : t('habit.statsFor', {
+                    month: DateTime.fromObject({ year: visibleYear, month: visibleMonth }).toFormat(
+                      'MMMM yyyy'
+                    ),
+                  })}
             </Text>
-            <IconButton icon={Share2} label="Share month" onPress={handleShareCalendar} />
+            <IconButton icon={Share2} label={t('habit.shareMonth')} onPress={handleShareCalendar} />
           </View>
           <HabitHistory habit={habit} onClose={() => {}} onMonthChange={handleMonthChange} />
         </Card>
@@ -311,7 +325,8 @@ export default function HabitDetail() {
             <View className="mb-4 items-center">
               <Text className="text-center text-2xl font-bold">{habit.title}</Text>
               <Text className="mt-1 text-center text-sm text-muted-foreground">
-                {DateTime.fromObject({ year: visibleYear, month: visibleMonth }).toFormat('MMMM yyyy')} • {completedDays}/{totalDaysInMonth} days completed
+                {DateTime.fromObject({ year: visibleYear, month: visibleMonth }).toFormat('MMMM yyyy')} •{' '}
+                {t('habit.daysCompleted', { done: completedDays, total: totalDaysInMonth })}
               </Text>
             </View>
             <HabitHistory
@@ -328,10 +343,12 @@ export default function HabitDetail() {
             <View className="flex-row items-center gap-2">
               <Icon as={Target} size={16} className="text-muted-foreground" />
               <Text className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
-                Weekly target
+                {t('habits.weeklyTarget')}
               </Text>
             </View>
-            <Text className="text-sm font-medium">{goalPerWeek} days / week</Text>
+            <Text className="text-sm font-medium">
+              {t('habit.daysPerWeek', { count: goalPerWeek })}
+            </Text>
           </View>
           <View className="flex-row gap-1">
             {WEEKLY_GOAL_OPTIONS.map(day => (
@@ -341,7 +358,7 @@ export default function HabitDetail() {
                 variant={goalPerWeek === day ? 'default' : 'outline'}
                 className="h-10 flex-1 rounded-full px-0"
                 onPress={() => changeGoal(day)}
-                accessibilityLabel={`Set weekly target to ${day} days`}>
+                accessibilityLabel={t('habit.setWeeklyTarget', { count: day })}>
                 <Text>{day}</Text>
               </Button>
             ))}
@@ -350,14 +367,14 @@ export default function HabitDetail() {
 
         <Card className="mt-4 rounded-2xl p-4">
           <Text className="mb-3 text-xs font-semibold uppercase tracking-widest text-muted-foreground">
-            Color
+            {t('habit.color')}
           </Text>
           <View className="flex-row flex-wrap">
             {PASTEL_COLORS.map(c => (
               <Pressable
                 key={c}
                 onPress={() => changeColor(c)}
-                accessibilityLabel={`Select color ${c}`}
+                accessibilityLabel={t('habit.selectColor', { color: c })}
                 className={cn(
                   'mb-2.5 mr-2.5 size-8 rounded-full border border-border',
                   selectedColor === c && 'border-2 border-foreground'
@@ -370,14 +387,14 @@ export default function HabitDetail() {
 
         <View className="mt-4 flex-row gap-3 pb-8">
           <Button variant="outline" className="flex-1 rounded-full" onPress={handleArchiveToggle}>
-            <Text>{habit.archived ? 'Unarchive' : 'Archive'}</Text>
+            <Text>{habit.archived ? t('habit.unarchive') : t('habit.archive')}</Text>
           </Button>
           <Button
             variant="outline"
             className="flex-1 rounded-full border-destructive"
             onPress={handleDelete}>
             <Icon as={Trash2} size={16} className="text-destructive" />
-            <Text className="text-destructive">Delete</Text>
+            <Text className="text-destructive">{t('common.delete')}</Text>
           </Button>
         </View>
       </ScrollView>

@@ -35,7 +35,7 @@ const TodayWidget = (props: TodayWidgetProps) => {
           ))}
         </Column>
       ) : (
-        <Text>No tasks for today</Text>
+        <Text>{props.labels.noTasks}</Text>
       )}
 
       {habits.length > 0 ? (
@@ -46,7 +46,7 @@ const TodayWidget = (props: TodayWidgetProps) => {
         </Column>
       ) : null}
 
-      <Text>Open Lumi to add</Text>
+      <Text>{props.labels.openToAdd}</Text>
     </Column>
   );
 };
@@ -55,4 +55,9 @@ export default createWidget<TodayWidgetProps>('TodayWidget', TodayWidget, {
   updatedAt: '',
   tasks: [],
   habits: [],
+  labels: {
+    noTasks: 'No tasks for today',
+    openToAdd: 'Open Lumi to add',
+    quickAdd: '+ Quick add',
+  },
 });

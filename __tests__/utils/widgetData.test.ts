@@ -13,6 +13,7 @@ import { DateTime } from 'luxon';
 import TodayWidget from '@/widgets/TodayWidget';
 import { db } from '@/utils/database';
 import { updateTodayWidget } from '@/utils/widgetData';
+import { useLanguageStore } from '@/app/store/languageStore';
 
 const widget = TodayWidget as unknown as { updateSnapshot: jest.Mock };
 const mockDb = db as unknown as { exportAll: jest.Mock };
@@ -77,6 +78,23 @@ describe('updateTodayWidget', () => {
       { title: 'Meditate', done: true },
       { title: 'Read', done: false },
     ]);
+    expect(snapshot.labels).toEqual({
+      noTasks: 'No tasks for today',
+      openToAdd: 'Open Lumi to add',
+      quickAdd: '+ Quick add',
+    });
+  });
+
+  it('localizes widget labels when Hindi is selected', async () => {
+    useLanguageStore.setState({ language: 'hi' });
+    await updateTodayWidget();
+
+    expect(widget.updateSnapshot.mock.calls[0][0].labels).toEqual({
+      noTasks: 'आज कोई कार्य नहीं',
+      openToAdd: 'जोड़ने के लिए ल्यूमी खोलें',
+      quickAdd: '+ त्वरित जोड़ें',
+    });
+    useLanguageStore.setState({ language: 'en' });
   });
 
   it('does not throw when the database is unavailable', async () => {

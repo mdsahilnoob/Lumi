@@ -39,26 +39,31 @@ import { useTranslation, type TranslationKey } from '@/utils/i18n';
 type TaskItem = Task & { type?: 'task' };
 type TaskRecurrence = NonNullable<Task['recurrence']>;
 type RepeatValue = 'none' | TaskRecurrence;
+type Translate = ReturnType<typeof useTranslation>['t'];
 
-const REPEAT_OPTIONS: { value: RepeatValue; label: string }[] = [
-  { value: 'none', label: 'None' },
-  { value: 'daily', label: 'Daily' },
-  { value: 'weekly', label: 'Weekly' },
-  { value: 'monthly', label: 'Monthly' },
-  { value: 'every_n_days', label: 'Every N days' },
+const REPEAT_OPTIONS: { value: RepeatValue; labelKey: TranslationKey }[] = [
+  { value: 'none', labelKey: 'tasks.repeatNone' },
+  { value: 'daily', labelKey: 'tasks.repeatDaily' },
+  { value: 'weekly', labelKey: 'tasks.repeatWeekly' },
+  { value: 'monthly', labelKey: 'tasks.repeatMonthly' },
+  { value: 'every_n_days', labelKey: 'tasks.repeatEveryNDays' },
 ];
 
-const getRecurrenceLabel = (recurrence?: Task['recurrence'], interval?: number | null) => {
+const getRecurrenceLabel = (
+  t: Translate,
+  recurrence?: Task['recurrence'],
+  interval?: number | null
+) => {
   switch (recurrence) {
     case 'daily':
-      return 'Daily';
+      return t('tasks.repeatDaily');
     case 'weekly':
-      return 'Weekly';
+      return t('tasks.repeatWeekly');
     case 'monthly':
-      return 'Monthly';
+      return t('tasks.repeatMonthly');
     case 'every_n_days': {
       const days = Math.max(1, interval ?? 1);
-      return `Every ${days} ${days === 1 ? 'day' : 'days'}`;
+      return days === 1 ? t('tasks.everyDay') : t('tasks.everyNDays', { count: days });
     }
     default:
       return null;
@@ -70,11 +75,11 @@ const parseInterval = (value: string) => {
   return Number.isFinite(parsed) ? Math.max(1, parsed) : 1;
 };
 
-const TASK_EXAMPLES = [
-  { example: '"call mom at 7pm"', description: 'Set a specific time' },
-  { example: '"gym session tomorrow"', description: 'Schedule for tomorrow' },
-  { example: '"doctor appointment friday at 2pm"', description: 'Set day and time' },
-  { example: '"buy groceries"', description: 'No time needed' },
+const TASK_EXAMPLES: { example: string; descriptionKey: TranslationKey }[] = [
+  { example: '"call mom at 7pm"', descriptionKey: 'tasks.exampleTime' },
+  { example: '"gym session tomorrow"', descriptionKey: 'tasks.exampleTomorrow' },
+  { example: '"doctor appointment friday at 2pm"', descriptionKey: 'tasks.exampleDayTime' },
+  { example: '"buy groceries"', descriptionKey: 'tasks.exampleNoTime' },
 ];
 
 function RecurrenceSelector({
@@ -88,11 +93,12 @@ function RecurrenceSelector({
   interval: string;
   onIntervalChange: (value: string) => void;
 }) {
+  const { t } = useTranslation();
   return (
     <View className="gap-2 px-1">
       <View className="flex-row items-center gap-2">
         <Icon as={Repeat} size={14} className="text-muted-foreground" />
-        <Text className="text-xs font-medium text-muted-foreground">Repeat</Text>
+        <Text className="text-xs font-medium text-muted-foreground">{t('tasks.repeat')}</Text>
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
@@ -107,7 +113,7 @@ function RecurrenceSelector({
               className="h-7 rounded-full px-3"
               accessibilityState={{ selected: value === option.value }}
               onPress={() => onChange(option.value)}>
-              <Text className="text-xs">{option.label}</Text>
+              <Text className="text-xs">{t(option.labelKey)}</Text>
             </Button>
           ))}
         </ScrollView>
@@ -115,7 +121,7 @@ function RecurrenceSelector({
 
       {value === 'every_n_days' ? (
         <View className="flex-row items-center gap-2">
-          <Text className="text-xs text-muted-foreground">Repeat every</Text>
+          <Text className="text-xs text-muted-foreground">{t('tasks.repeatEvery')}</Text>
           <Input
             value={interval}
             onChangeText={text => onIntervalChange(text.replace(/[^0-9]/g, ''))}
@@ -124,9 +130,9 @@ function RecurrenceSelector({
             className="h-8 w-16 text-center"
             placeholder="1"
             maxLength={3}
-            accessibilityLabel="Recurrence interval in days"
+            accessibilityLabel={t('tasks.intervalA11y')}
           />
-          <Text className="text-xs text-muted-foreground">days</Text>
+          <Text className="text-xs text-muted-foreground">{t('tasks.days')}</Text>
         </View>
       ) : null}
     </View>
@@ -157,10 +163,11 @@ function TaskRow({
   onEdit: (task: TaskItem) => void;
   onDelete: (id: number) => void;
 }) {
+  const { t } = useTranslation();
   const done = task.status === 'done';
   const id = task.id;
   const dateLabel = formatDate(task.due_date || task.reminder_date || '');
-  const recurrenceLabel = getRecurrenceLabel(task.recurrence, task.recurrence_interval);
+  const recurrenceLabel = getRecurrenceLabel(t, task.recurrence, task.recurrence_interval);
 
   return (
     <View className="flex-row items-start gap-3 p-4">
@@ -171,7 +178,11 @@ function TaskRow({
           onCheckedChange={() => {
             if (id !== undefined) onToggle(id, task.status);
           }}
-          accessibilityLabel={done ? `Mark ${task.title} as not done` : `Mark ${task.title} as done`}
+          accessibilityLabel={
+            done
+              ? t('tasks.markNotDone', { title: task.title })
+              : t('tasks.markDone', { title: task.title })
+          }
         />
       </View>
 
@@ -202,7 +213,7 @@ function TaskRow({
           variant="ghost"
           size="icon"
           className="h-8 w-8 rounded-full"
-          accessibilityLabel={`Edit ${task.title}`}
+          accessibilityLabel={t('tasks.editItem', { title: task.title })}
           onPress={() => onEdit(task)}>
           <Icon as={Pencil} size={16} className="text-muted-foreground" />
         </Button>
@@ -211,7 +222,7 @@ function TaskRow({
           size="icon"
           className="h-8 w-8 rounded-full"
           testID={`delete-item-${id}`}
-          accessibilityLabel={`Delete ${task.title}`}
+          accessibilityLabel={t('tasks.deleteItem', { title: task.title })}
           onPress={() => {
             if (id !== undefined) onDelete(id);
           }}>
@@ -233,6 +244,7 @@ function RecurringRow({
   onToggle: (id: number) => void | Promise<void>;
   onDelete: (id: number) => void | Promise<void>;
 }) {
+  const { t } = useTranslation();
   const id = reminder.id;
 
   return (
@@ -246,12 +258,14 @@ function RecurringRow({
           <Text className="text-base font-medium text-foreground">{reminder.title}</Text>
           {checked ? (
             <Badge variant="secondary">
-              <Text>Skipped</Text>
+              <Text>{t('tasks.skipped')}</Text>
             </Badge>
           ) : null}
         </View>
         <Text className="mt-1 text-xs text-muted-foreground">
-          Next reminder: {formatDate(reminder.next_occurrence)}
+          {t('tasks.nextReminder', {
+            date: formatDate(reminder.next_occurrence ?? '') ?? '',
+          })}
         </Text>
       </View>
 
@@ -261,7 +275,11 @@ function RecurringRow({
           size="icon"
           className="h-8 w-8 rounded-full"
           testID={`toggle-item-recurring-${id}`}
-          accessibilityLabel={checked ? `Unskip ${reminder.title}` : `Skip ${reminder.title}`}
+          accessibilityLabel={
+            checked
+              ? t('tasks.unskip', { title: reminder.title })
+              : t('tasks.skip', { title: reminder.title })
+          }
           onPress={() => {
             if (id !== undefined) onToggle(id);
           }}>
@@ -272,7 +290,7 @@ function RecurringRow({
           size="icon"
           className="h-8 w-8 rounded-full"
           testID={`delete-item-recurring-${id}`}
-          accessibilityLabel={`Delete ${reminder.title}`}
+          accessibilityLabel={t('tasks.deleteItem', { title: reminder.title })}
           onPress={() => {
             if (id !== undefined) onDelete(id);
           }}>
@@ -578,14 +596,14 @@ export default function Tasks() {
         left={
           <IconButton
             icon={ArrowLeft}
-            label="Back"
+            label={t('common.back')}
             onPress={() => router.push('/')}
           />
         }
         right={
           <IconButton
             icon={BarChart3}
-            label="Task history"
+            label={t('nav.taskHistory')}
             onPress={() => router.push('/task-history')}
           />
         }
@@ -605,7 +623,7 @@ export default function Tasks() {
                     size="sm"
                     className="rounded-full border-destructive/30"
                     onPress={() => clearError()}>
-                    <Text className="text-destructive">Dismiss</Text>
+                    <Text className="text-destructive">{t('tasks.dismiss')}</Text>
                   </Button>
                 </View>
               ) : null}
@@ -617,7 +635,7 @@ export default function Tasks() {
                     size="sm"
                     className="rounded-full border-destructive/30"
                     onPress={() => clearRecurringError()}>
-                    <Text className="text-destructive">Dismiss</Text>
+                    <Text className="text-destructive">{t('tasks.dismiss')}</Text>
                   </Button>
                 </View>
               ) : null}
@@ -637,14 +655,16 @@ export default function Tasks() {
               <Card className="mt-2 rounded-2xl">
                 <CardContent className="gap-5 p-5">
                   <Text className="text-lg font-semibold">
-                    Lumi can understand natural language
+                    {t('tasks.naturalLanguage')}
                   </Text>
 
                   <View className="gap-4">
                     {TASK_EXAMPLES.map(item => (
                       <View key={item.example} className="gap-0.5">
                         <Text className="text-sm italic text-foreground">{item.example}</Text>
-                        <Text className="text-xs text-muted-foreground">{item.description}</Text>
+                        <Text className="text-xs text-muted-foreground">
+                          {t(item.descriptionKey)}
+                        </Text>
                       </View>
                     ))}
                   </View>
@@ -776,14 +796,14 @@ export default function Tasks() {
         }}>
         <DialogContent className="rounded-2xl">
           <DialogHeader>
-            <DialogTitle>Edit task</DialogTitle>
-            <DialogDescription>Update the task title and repeat schedule.</DialogDescription>
+            <DialogTitle>{t('tasks.editTitle')}</DialogTitle>
+            <DialogDescription>{t('tasks.editDescription')}</DialogDescription>
           </DialogHeader>
 
           <Input
             value={editingTitle}
             onChangeText={setEditingTitle}
-            placeholder="Task title"
+            placeholder={t('tasks.titlePlaceholder')}
             autoFocus
             returnKeyType="done"
             onSubmitEditing={handleSaveEdit}
@@ -798,10 +818,10 @@ export default function Tasks() {
 
           <DialogFooter>
             <Button variant="outline" onPress={handleEditEnd}>
-              <Text>Cancel</Text>
+              <Text>{t('common.cancel')}</Text>
             </Button>
             <Button onPress={handleSaveEdit} className="rounded-full">
-              <Text>Save</Text>
+              <Text>{t('common.save')}</Text>
             </Button>
           </DialogFooter>
         </DialogContent>

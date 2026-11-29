@@ -14,7 +14,7 @@ import { useMemoryStore } from './store/memoryStore';
 import { useHabitStore } from './store/habitStore';
 import { useReflectionStore } from './store/reflectionStore';
 import { updateTodayWidget } from '@/utils/widgetData';
-import { useTranslation } from '@/utils/i18n';
+import { useTranslation, type TranslationKey } from '@/utils/i18n';
 import {
   exportCsvFiles,
   exportEncryptedBackup,
@@ -40,7 +40,17 @@ export default function BackupScreen() {
       const result = await action();
       setMessage(result);
     } catch (error: any) {
-      Alert.alert('Something went wrong', error?.message ?? 'Please try again.');
+      const knownErrors: Record<string, TranslationKey> = {
+        'Use a password with at least 6 characters.': 'backup.errorShortPassword',
+        'This file is not a valid Lumi backup.': 'backup.errorInvalidFile',
+        'This backup is encrypted. Enter its password and try again.':
+          'backup.errorEncryptedFile',
+      };
+      const knownKey = knownErrors[error?.message];
+      Alert.alert(
+        t('backup.errorTitle'),
+        knownKey ? t(knownKey) : (error?.message ?? t('backup.tryAgain'))
+      );
     } finally {
       setBusy(null);
     }
@@ -48,17 +58,17 @@ export default function BackupScreen() {
 
   const handleImport = () => {
     Alert.alert(
-      'Restore a backup?',
-      'This replaces all current tasks, notes, habits, reflections and recurring reminders on this device.',
+      t('backup.restoreTitle'),
+      t('backup.restoreMessage'),
       [
-        { text: 'Cancel', style: 'cancel' },
+        { text: t('common.cancel'), style: 'cancel' },
         {
-          text: 'Restore',
+          text: t('backup.restoreAction'),
           style: 'destructive',
           onPress: () =>
             run('import', async () => {
               const result = await importJsonBackup(importPassword || undefined);
-              if (result.canceled || !result.counts) return 'Import cancelled.';
+              if (result.canceled || !result.counts) return t('backup.importCancelled');
               const { counts } = result;
               await Promise.all([
                 useTaskStore.getState().refreshTasks(),
@@ -68,7 +78,7 @@ export default function BackupScreen() {
                 useReflectionStore.getState().refreshReflections(),
               ]);
               await updateTodayWidget();
-              return `Restored ${counts.tasks} tasks, ${counts.memories} notes, ${counts.habits} habits and ${counts.reflections} reflections.`;
+              return t('backup.restoredCounts', counts);
             }),
         },
       ]
@@ -83,7 +93,7 @@ export default function BackupScreen() {
         left={
           <IconButton
             icon={ChevronLeft}
-            label="Back"
+            label={t('common.back')}
             onPress={() => router.back()}
           />
         }
@@ -109,11 +119,11 @@ export default function BackupScreen() {
               onPress={() =>
                 run('json', async () => {
                   await exportJsonBackup();
-                  return 'Backup ready — choose where to save it.';
+                  return t('backup.jsonReady');
                 })
               }>
               <Icon as={Download} size={16} />
-              <Text>{busy === 'json' ? 'Preparing…' : t('backup.exportJson')}</Text>
+              <Text>{busy === 'json' ? t('backup.preparing') : t('backup.exportJson')}</Text>
             </Button>
           </CardContent>
         </Card>
@@ -134,7 +144,7 @@ export default function BackupScreen() {
             <Input
               value={password}
               onChangeText={setPassword}
-              placeholder="Password (min 6 characters)"
+              placeholder={t('backup.passwordPlaceholder')}
               secureTextEntry
               autoCapitalize="none"
             />
@@ -145,11 +155,11 @@ export default function BackupScreen() {
               onPress={() =>
                 run('encrypted', async () => {
                   await exportEncryptedBackup(password);
-                  return 'Encrypted backup ready — choose where to save it.';
+                  return t('backup.encryptedReady');
                 })
               }>
               <Icon as={Lock} size={16} />
-              <Text>{busy === 'encrypted' ? 'Encrypting…' : t('backup.exportEncrypted')}</Text>
+              <Text>{busy === 'encrypted' ? t('backup.encrypting') : t('backup.exportEncrypted')}</Text>
             </Button>
           </CardContent>
         </Card>
@@ -174,11 +184,11 @@ export default function BackupScreen() {
               onPress={() =>
                 run('csv', async () => {
                   await exportCsvFiles();
-                  return 'CSV files ready — choose where to save them.';
+                  return t('backup.csvReady');
                 })
               }>
               <Icon as={Upload} size={16} />
-              <Text>{busy === 'csv' ? 'Preparing…' : t('backup.exportCsv')}</Text>
+              <Text>{busy === 'csv' ? t('backup.preparing') : t('backup.exportCsv')}</Text>
             </Button>
           </CardContent>
         </Card>
@@ -203,12 +213,12 @@ export default function BackupScreen() {
               disabled={busy !== null}
               onPress={handleImport}>
               <Icon as={Upload} size={16} />
-              <Text>{busy === 'import' ? 'Restoring…' : t('backup.import')}</Text>
+              <Text>{busy === 'import' ? t('backup.restoring') : t('backup.import')}</Text>
             </Button>
             <Input
               value={importPassword}
               onChangeText={setImportPassword}
-              placeholder="Password (only for encrypted backups)"
+              placeholder={t('backup.importPasswordPlaceholder')}
               secureTextEntry
               autoCapitalize="none"
             />

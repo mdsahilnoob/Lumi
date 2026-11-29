@@ -10,7 +10,26 @@ import { Progress } from '@/components/ui/progress';
 import { Separator } from '@/components/ui/separator';
 import { Icon } from '@/components/ui/icon';
 import { cn } from '@/lib/utils';
-import { useTranslation } from '@/utils/i18n';
+import { useTranslation, type TranslationKey } from '@/utils/i18n';
+
+type TimeKey = 'morning' | 'afternoon' | 'evening' | 'night';
+
+const DAY_KEYS: TranslationKey[] = [
+  'day.mon',
+  'day.tue',
+  'day.wed',
+  'day.thu',
+  'day.fri',
+  'day.sat',
+  'day.sun',
+];
+
+const TIME_KEYS: Record<TimeKey, TranslationKey> = {
+  morning: 'time.morning',
+  afternoon: 'time.afternoon',
+  evening: 'time.evening',
+  night: 'time.night',
+};
 
 interface ProductivityPatternsProps {
   tasks: Task[];
@@ -59,29 +78,19 @@ const ProductivityPatterns: React.FC<ProductivityPatternsProps> = ({ tasks }) =>
     }
 
     // Find best day
-    const dayNames = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
     const bestDayIndex = dayOfWeek.indexOf(Math.max(...dayOfWeek));
-    const bestDay = dayNames[bestDayIndex];
 
     // Find best time
-    const timeLabels = {
-      morning: 'Morning',
-      afternoon: 'Afternoon',
-      evening: 'Evening',
-      night: 'Night',
-    };
     const bestTimeKey = Object.keys(timeOfDay).reduce((a, b) =>
-      timeOfDay[a as keyof typeof timeOfDay] > timeOfDay[b as keyof typeof timeOfDay] ? a : b
-    ) as keyof typeof timeOfDay;
-    const bestTime = timeLabels[bestTimeKey];
+      timeOfDay[a as TimeKey] > timeOfDay[b as TimeKey] ? a : b
+    ) as TimeKey;
 
     return {
       dayOfWeek,
       timeOfDay,
       currentStreak,
-      bestDay,
-      bestTime,
-      dayNames,
+      bestDayIndex,
+      bestTimeKey,
       totalTasks: tasks.length,
       avgPerDay: tasks.length > 0 ? (tasks.length / 30).toFixed(1) : '0',
     };
@@ -95,7 +104,7 @@ const ProductivityPatterns: React.FC<ProductivityPatternsProps> = ({ tasks }) =>
         <CardContent className="p-5">
           <View className="gap-1">
             <Text className="text-lg font-semibold text-foreground">{t('historyChart.title')}</Text>
-            <Text className="text-xs text-muted-foreground">Last 30 days</Text>
+            <Text className="text-xs text-muted-foreground">{t('historyChart.last30Days')}</Text>
           </View>
 
           <View className="items-center gap-3 py-8">
@@ -106,7 +115,7 @@ const ProductivityPatterns: React.FC<ProductivityPatternsProps> = ({ tasks }) =>
               {t('historyChart.empty')}
             </Text>
             <Text className="text-center text-sm text-muted-foreground">
-              Complete some tasks to see when you're most productive
+              {t('historyChart.emptyHint')}
             </Text>
           </View>
         </CardContent>
@@ -115,8 +124,7 @@ const ProductivityPatterns: React.FC<ProductivityPatternsProps> = ({ tasks }) =>
   }
 
   // Find best time info
-  const bestTimeCount =
-    patterns.timeOfDay[patterns.bestTime.toLowerCase() as keyof typeof patterns.timeOfDay];
+  const bestTimeCount = patterns.timeOfDay[patterns.bestTimeKey];
 
   return (
     <Card className="my-1.5 mb-6 gap-0 rounded-2xl py-0">
@@ -126,25 +134,31 @@ const ProductivityPatterns: React.FC<ProductivityPatternsProps> = ({ tasks }) =>
             <Text className="text-lg font-semibold text-foreground">{t('historyChart.title')}</Text>
             <Badge variant="secondary" className="rounded-full">
               <Icon as={Flame} size={10} className="text-muted-foreground" />
-              <Text>{patterns.currentStreak} day streak</Text>
+              <Text>{t('historyChart.dayStreak', { count: patterns.currentStreak })}</Text>
             </Badge>
           </View>
-          <Text className="text-xs text-muted-foreground">Last 30 days</Text>
+          <Text className="text-xs text-muted-foreground">{t('historyChart.last30Days')}</Text>
         </View>
 
         {/* Overview Stats */}
         <View className="flex-row justify-between">
           <View className="flex-1 items-center gap-1">
             <Text className="text-2xl font-bold text-foreground">{patterns.totalTasks}</Text>
-            <Text className="text-center text-[10px] text-muted-foreground">Total Tasks</Text>
+            <Text className="text-center text-[10px] text-muted-foreground">
+              {t('historyChart.totalTasks')}
+            </Text>
           </View>
           <View className="flex-1 items-center gap-1">
             <Text className="text-2xl font-bold text-foreground">{patterns.avgPerDay}</Text>
-            <Text className="text-center text-[10px] text-muted-foreground">Avg/Day</Text>
+            <Text className="text-center text-[10px] text-muted-foreground">
+              {t('historyChart.avgPerDay')}
+            </Text>
           </View>
           <View className="flex-1 items-center gap-1">
             <Text className="text-2xl font-bold text-foreground">{patterns.currentStreak}</Text>
-            <Text className="text-center text-[10px] text-muted-foreground">Current Streak</Text>
+            <Text className="text-center text-[10px] text-muted-foreground">
+              {t('historyChart.currentStreak')}
+            </Text>
           </View>
         </View>
 
@@ -153,11 +167,11 @@ const ProductivityPatterns: React.FC<ProductivityPatternsProps> = ({ tasks }) =>
         {/* Days of Week Chart */}
         <View className="gap-2">
           <Text className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
-            Days of the Week
+            {t('historyChart.daysOfWeek')}
           </Text>
           {patterns.dayOfWeek.map((count, index) => (
             <View key={index} className="flex-row items-center gap-3">
-              <Text className="w-8 text-xs text-muted-foreground">{patterns.dayNames[index]}</Text>
+              <Text className="w-8 text-xs text-muted-foreground">{t(DAY_KEYS[index])}</Text>
               <View className="flex-1">
                 <Progress
                   value={maxDayCount > 0 ? (count / maxDayCount) * 100 : 0}
@@ -174,17 +188,11 @@ const ProductivityPatterns: React.FC<ProductivityPatternsProps> = ({ tasks }) =>
         {/* Time of Day */}
         <View className="gap-2">
           <Text className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
-            Time of Day
+            {t('historyChart.timeOfDay')}
           </Text>
           <View className="flex-row gap-2">
             {Object.entries(patterns.timeOfDay).map(([time, count]) => {
-              const isActive = time === patterns.bestTime.toLowerCase();
-              const timeLabels = {
-                morning: 'Morning',
-                afternoon: 'Afternoon',
-                evening: 'Evening',
-                night: 'Night',
-              };
+              const isActive = time === patterns.bestTimeKey;
 
               return (
                 <View
@@ -195,7 +203,7 @@ const ProductivityPatterns: React.FC<ProductivityPatternsProps> = ({ tasks }) =>
                   )}>
                   <Text className="text-lg font-bold text-foreground">{count}</Text>
                   <Text className="text-[10px] text-muted-foreground">
-                    {timeLabels[time as keyof typeof timeLabels]}
+                    {t(TIME_KEYS[time as TimeKey])}
                   </Text>
                 </View>
               );
@@ -209,17 +217,21 @@ const ProductivityPatterns: React.FC<ProductivityPatternsProps> = ({ tasks }) =>
         <View className="flex-row gap-3">
           <View className="flex-1 items-center gap-2 rounded-2xl border border-border bg-background p-4">
             <Icon as={Calendar} size={20} className="text-foreground" />
-            <Text className="text-base font-semibold text-foreground">{patterns.bestDay}</Text>
+            <Text className="text-base font-semibold text-foreground">
+              {t(DAY_KEYS[patterns.bestDayIndex])}
+            </Text>
             <Text className="text-center text-[10px] text-muted-foreground">
-              Most Productive Day
+              {t('historyChart.mostProductiveDay')}
             </Text>
           </View>
 
           <View className="flex-1 items-center gap-2 rounded-2xl border border-border bg-background p-4">
             <Icon as={Clock} size={20} className="text-foreground" />
-            <Text className="text-base font-semibold text-foreground">{patterns.bestTime}</Text>
+            <Text className="text-base font-semibold text-foreground">
+              {t(TIME_KEYS[patterns.bestTimeKey])}
+            </Text>
             <Text className="text-center text-[10px] text-muted-foreground">
-              Best Time ({bestTimeCount} tasks)
+              {t('historyChart.bestTime', { count: bestTimeCount })}
             </Text>
           </View>
         </View>

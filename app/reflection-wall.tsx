@@ -24,7 +24,7 @@ import { Text } from '@/components/ui/text';
 import { Button } from '@/components/ui/button';
 import { Icon } from '@/components/ui/icon';
 import { Dialog, DialogContent } from '@/components/ui/dialog';
-import { useTranslation } from '@/utils/i18n';
+import { useTranslation, type TranslationKey } from '@/utils/i18n';
 
 type MoodKey = 'bright' | 'calm' | 'reflective' | 'heavy' | 'neutral';
 type EnergyLevel = 'low' | 'medium' | 'high';
@@ -121,6 +121,15 @@ const THEME_LABELS: Record<string, string> = {
   health: 'Health',
   creativity: 'Creativity',
   calm: 'Calm',
+};
+
+const THEME_TAG_KEYS: Record<string, TranslationKey> = {
+  Gratitude: 'wall.theme.gratitude',
+  Growth: 'wall.theme.growth',
+  Connection: 'wall.theme.connection',
+  Health: 'wall.theme.health',
+  Creativity: 'wall.theme.creativity',
+  Calm: 'wall.theme.calm',
 };
 
 const MOOD_META: Record<
@@ -357,6 +366,13 @@ const computeStats = (entries: EnhancedReflection[]) => {
 export default function ReflectionWall() {
   const router = useRouter();
   const { t } = useTranslation();
+  const moodLabel = (key: MoodKey) => t(`wall.mood.${key}.label` as TranslationKey);
+  const moodDescription = (key: MoodKey) =>
+    t(`wall.mood.${key}.description` as TranslationKey);
+  const themeTagLabel = (tag: string) => {
+    const key = THEME_TAG_KEYS[tag];
+    return key ? t(key) : tag;
+  };
   const { reflections, refreshReflections } = useReflectionStore();
   const [capsule, setCapsule] = React.useState<EnhancedReflection | null>(null);
   const [openBook, setOpenBook] = React.useState<{
@@ -453,10 +469,10 @@ export default function ReflectionWall() {
       ? currentPage.tags
       : [
           currentPage.energy === 'high'
-            ? 'High energy'
+            ? t('wall.highEnergy')
             : currentPage.energy === 'low'
-              ? 'Soft pace'
-              : 'Steady pace',
+              ? t('wall.softPace')
+              : t('wall.steadyPace'),
         ]
     : [];
 
@@ -465,7 +481,7 @@ export default function ReflectionWall() {
       <Screen>
         <ScreenHeader
           title={t('nav.wall')}
-          left={<IconButton icon={ArrowLeft} label="Back" onPress={() => router.back()} />}
+          left={<IconButton icon={ArrowLeft} label={t('common.back')} onPress={() => router.back()} />}
         />
         <EmptyState
           icon={Sparkles}
@@ -481,7 +497,7 @@ export default function ReflectionWall() {
       <ScreenHeader
         title={t('nav.wall')}
         subtitle={t('wall.subtitle')}
-        left={<IconButton icon={ArrowLeft} label="Back" onPress={() => router.back()} />}
+        left={<IconButton icon={ArrowLeft} label={t('common.back')} onPress={() => router.back()} />}
       />
 
       <ScrollView
@@ -492,23 +508,21 @@ export default function ReflectionWall() {
           <View className="flex-row items-start justify-between gap-3">
             <View className="flex-1">
               <Text className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
-                Mood compass
+                {t('wall.moodCompass')}
               </Text>
               <Text className="mt-1 text-2xl font-semibold tracking-tight text-foreground">
-                {heroMood.label}
+                {moodLabel(heroMood.key)}
               </Text>
             </View>
             <View className="flex-row items-center gap-1.5 rounded-full bg-muted px-3 py-1.5">
               <View className="size-2 rounded-full" style={{ backgroundColor: heroMood.color }} />
               <Text className="text-xs font-medium text-muted-foreground">
-                {heroMood.key === 'neutral'
-                  ? 'Balanced'
-                  : heroMood.key.replace(/^\w/, s => s.toUpperCase())}
+                {heroMood.key === 'neutral' ? t('wall.balanced') : moodLabel(heroMood.key)}
               </Text>
             </View>
           </View>
 
-          <Text className="text-sm text-muted-foreground">{heroMood.description}</Text>
+          <Text className="text-sm text-muted-foreground">{moodDescription(heroMood.key)}</Text>
 
           <View className="h-2.5 flex-row overflow-hidden rounded-full border border-border bg-muted">
             {stats.moodBreakdown.map(section => (
@@ -526,26 +540,26 @@ export default function ReflectionWall() {
           <View className="flex-row">
             <View className="flex-1 pr-3">
               <Text className="text-xl font-semibold text-foreground">{stats.total}</Text>
-              <Text className="mt-0.5 text-xs text-muted-foreground">entries captured</Text>
+              <Text className="mt-0.5 text-xs text-muted-foreground">{t('wall.entriesCaptured')}</Text>
             </View>
             <View className="flex-1 pr-3">
               <Text className="text-xl font-semibold text-foreground">{stats.months}</Text>
-              <Text className="mt-0.5 text-xs text-muted-foreground">months of journaling</Text>
+              <Text className="mt-0.5 text-xs text-muted-foreground">{t('wall.monthsJournaling')}</Text>
             </View>
             <View className="flex-1">
               <Text className="text-xl font-semibold text-foreground">{stats.streak}</Text>
-              <Text className="mt-0.5 text-xs text-muted-foreground">day streak best</Text>
+              <Text className="mt-0.5 text-xs text-muted-foreground">{t('wall.dayStreakBest')}</Text>
             </View>
           </View>
 
           {stats.lastEntry ? (
             <Text className="text-xs text-muted-foreground">
-              Last entry • {stats.lastEntry.toFormat('MMM d, yyyy')}
+              {t('wall.lastEntry', { date: stats.lastEntry.toFormat('MMM d, yyyy') })}
             </Text>
           ) : null}
         </Card>
 
-        <SectionTitle>Monthly shelf</SectionTitle>
+        <SectionTitle>{t('wall.monthlyShelf')}</SectionTitle>
         <View className="flex-row flex-wrap justify-between gap-y-3">
           {monthSummaries.map((summary, index) => (
             <Animated.View
@@ -568,7 +582,7 @@ export default function ReflectionWall() {
                       style={{ backgroundColor: summary.topMood.color }}
                     />
                     <Text className="text-sm font-medium" style={{ color: summary.topMood.color }}>
-                      {summary.topMood.label}
+                      {moodLabel(summary.topMood.key)}
                     </Text>
                   </View>
                   <View className="mt-1 h-2.5 flex-row overflow-hidden rounded-full border border-border bg-muted">
@@ -584,7 +598,8 @@ export default function ReflectionWall() {
                     ))}
                   </View>
                   <Text className="text-xs text-muted-foreground">
-                    {summary.total} {summary.total === 1 ? 'entry' : 'entries'}
+                    {summary.total}{' '}
+                    {summary.total === 1 ? t('wall.entry') : t('wall.entries')}
                   </Text>
                 </Card>
               </Pressable>
@@ -604,7 +619,7 @@ export default function ReflectionWall() {
               <Text
                 className="text-xs font-semibold uppercase tracking-widest"
                 style={{ color: capsule.moodColor }}>
-                {capsule.moodLabel}
+                {moodLabel(capsule.moodKey)}
               </Text>
               <Text className="text-xl font-semibold text-foreground">
                 {DateTime.fromISO(capsule.date).toFormat('MMM d, yyyy')}
@@ -614,7 +629,7 @@ export default function ReflectionWall() {
                 variant="outline"
                 className="mt-1 self-end rounded-full"
                 onPress={() => setCapsule(null)}>
-                <Text>Close</Text>
+                <Text>{t('wall.close')}</Text>
               </Button>
             </Animated.View>
           ) : null}
@@ -641,7 +656,7 @@ export default function ReflectionWall() {
                   <Text
                     className="text-sm font-medium"
                     style={{ color: openBook.summary.topMood.color }}>
-                    {openBook.summary.topMood.label}
+                    {moodLabel(openBook.summary.topMood.key)}
                   </Text>
                 </View>
               </View>
@@ -649,11 +664,11 @@ export default function ReflectionWall() {
               <View className="flex-row gap-3">
                 <Button variant="outline" className="flex-1 rounded-full" onPress={goToRandomPage}>
                   <Icon as={RefreshCw} size={16} />
-                  <Text>Random page</Text>
+                  <Text>{t('wall.randomPage')}</Text>
                 </Button>
                 <Button variant="outline" className="flex-1 rounded-full" onPress={goToNextPage}>
                   <Icon as={ArrowRight} size={16} />
-                  <Text>Next entry</Text>
+                  <Text>{t('wall.nextEntry')}</Text>
                 </Button>
               </View>
 
@@ -673,7 +688,7 @@ export default function ReflectionWall() {
                     <Text
                       className="text-base font-semibold"
                       style={{ color: currentPage.moodColor }}>
-                      {currentPage.moodLabel}
+                      {moodLabel(currentPage.moodKey)}
                     </Text>
                   </View>
                   <Text className="mt-2 text-base leading-6 text-foreground">
@@ -684,7 +699,7 @@ export default function ReflectionWall() {
                       <View
                         key={`${currentPage.id}-${tag}`}
                         className="rounded-full border border-border bg-background px-2.5 py-1">
-                        <Text className="text-xs text-muted-foreground">{tag}</Text>
+                        <Text className="text-xs text-muted-foreground">{themeTagLabel(tag)}</Text>
                       </View>
                     ))}
                   </View>

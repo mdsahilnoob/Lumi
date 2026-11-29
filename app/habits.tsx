@@ -157,15 +157,15 @@ export default function Habits() {
 
   const handleDeleteHabit = async (habitId: number, habitTitle: string) => {
     Alert.alert(
-      'Delete Streak',
-      `Are you sure you want to delete "${habitTitle}"? This action cannot be undone.`,
+      t('habit.deleteTitle'),
+      t('habit.deleteMessage', { title: habitTitle }),
       [
         {
-          text: 'Cancel',
+          text: t('common.cancel'),
           style: 'cancel',
         },
         {
-          text: 'Delete',
+          text: t('common.delete'),
           style: 'destructive',
           onPress: async () => {
             await deleteHabit(habitId.toString());
@@ -316,10 +316,10 @@ export default function Habits() {
             </Button>
           ) : (
             <>
-              <IconButton icon={ArrowUpDown} label="Reorder streaks" onPress={handleEnterReorderMode} />
+              <IconButton icon={ArrowUpDown} label={t('habits.reorder')} onPress={handleEnterReorderMode} />
               <IconButton
                 icon={BarChart3}
-                label="Streak analysis"
+                label={t('habits.analysisA11y')}
                 onPress={() => router.push('/habits-analysis')}
               />
             </>
@@ -367,7 +367,7 @@ export default function Habits() {
                       className="rounded-full"
                       disabled={index === 0}
                       onPress={() => moveHabitUp(index)}
-                      accessibilityLabel={`Move ${habit.title} up`}>
+                      accessibilityLabel={t('habits.moveUp', { title: habit.title })}>
                       <Icon as={ChevronUp} size={22} />
                     </Button>
                     <Button
@@ -376,7 +376,7 @@ export default function Habits() {
                       className="rounded-full"
                       disabled={index === reorderedHabits.length - 1}
                       onPress={() => moveHabitDown(index)}
-                      accessibilityLabel={`Move ${habit.title} down`}>
+                      accessibilityLabel={t('habits.moveDown', { title: habit.title })}>
                       <Icon as={ChevronDown} size={22} />
                     </Button>
                   </View>
@@ -407,7 +407,10 @@ export default function Habits() {
                             className="text-muted-foreground"
                           />
                           <Text className="text-xs text-muted-foreground">
-                            {weekly.completed}/{weekly.goal} this week
+                            {t('habits.thisWeek', {
+                              done: weekly.completed,
+                              goal: weekly.goal,
+                            })}
                           </Text>
                         </View>
                         <Text className="text-xs font-medium text-muted-foreground">
@@ -430,7 +433,7 @@ export default function Habits() {
                 className="mt-1 rounded-full opacity-60"
                 onPress={handleOpenArchivedModal}>
                 <Icon as={Archive} size={18} />
-                <Text>View Archived ({archivedHabits.length})</Text>
+                <Text>{t('habits.viewArchived', { count: archivedHabits.length })}</Text>
               </Button>
             )}
 
@@ -455,13 +458,13 @@ export default function Habits() {
       <Dialog open={showArchivedModal} onOpenChange={setShowArchivedModal}>
         <DialogContent className="gap-4 rounded-2xl">
           <DialogHeader>
-            <DialogTitle>Archived Habits</DialogTitle>
+            <DialogTitle>{t('habits.archivedTitle')}</DialogTitle>
           </DialogHeader>
 
           <ScrollView className="max-h-96">
             {archivedHabits.length === 0 ? (
               <Text className="py-6 text-center text-sm text-muted-foreground">
-                No archived habits
+                {t('habits.noArchived')}
               </Text>
             ) : (
               archivedHabits.map(habit => (
@@ -474,7 +477,7 @@ export default function Habits() {
                     variant="secondary"
                     className="rounded-full"
                     onPress={() => habit.id && handleUnarchiveHabit(habit.id)}>
-                    <Text>Unarchive</Text>
+                    <Text>{t('habit.unarchive')}</Text>
                   </Button>
                 </View>
               ))

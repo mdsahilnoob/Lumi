@@ -72,11 +72,11 @@ export default function WeeklyReviewScreen() {
   ).length;
 
   const summary =
-    `My week with Lumi:\n` +
-    `✅ ${completedTasks} tasks completed\n` +
-    `🔥 ${habitCheckIns} habit check-ins (${habitRate}%)\n` +
-    `🏆 Best streak: ${topStreak} days\n` +
-    `📝 ${weekReflections} reflections`;
+    `${t('weekly.summaryTitle')}\n` +
+    `${t('weekly.summaryTasks', { count: completedTasks })}\n` +
+    `${t('weekly.summaryHabits', { count: habitCheckIns, rate: habitRate })}\n` +
+    `${t('weekly.summaryStreak', { count: topStreak })}\n` +
+    `${t('weekly.summaryReflections', { count: weekReflections })}`;
 
   const share = async () => {
     try {
@@ -169,8 +169,8 @@ export default function WeeklyReviewScreen() {
                 <Icon as={Award} size={20} className="text-muted-foreground" />
                 <Text className="flex-1 text-sm text-muted-foreground">
                   {completedTasks > 0 || habitCheckIns > 0
-                    ? 'Keep the momentum going — small steps add up.'
-                    : 'A fresh week is a clean slate. Start with one small win.'}
+                    ? t('weekly.momentum')
+                    : t('weekly.freshStart')}
                 </Text>
                 <Icon as={TrendingUp} size={18} className="text-muted-foreground" />
               </CardContent>

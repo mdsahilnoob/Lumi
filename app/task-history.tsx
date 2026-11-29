@@ -19,14 +19,14 @@ import { Badge } from '@/components/ui/badge';
 import { Progress } from '@/components/ui/progress';
 import { Separator } from '@/components/ui/separator';
 import { Icon } from '@/components/ui/icon';
-import { useTranslation } from '@/utils/i18n';
+import { useTranslation, type TranslationKey } from '@/utils/i18n';
 
 type TimeRange = 'weekly' | 'monthly' | 'yearly';
 
-const TIME_RANGES: { value: TimeRange; label: string }[] = [
-  { value: 'weekly', label: 'Weekly' },
-  { value: 'monthly', label: 'Monthly' },
-  { value: 'yearly', label: 'Yearly' },
+const TIME_RANGES: { value: TimeRange; labelKey: TranslationKey }[] = [
+  { value: 'weekly', labelKey: 'history.weekly' },
+  { value: 'monthly', labelKey: 'history.monthly' },
+  { value: 'yearly', labelKey: 'history.yearly' },
 ];
 
 export default function TaskHistory() {
@@ -128,19 +128,23 @@ export default function TaskHistory() {
   const totalCompleted = chartData.reduce((sum, d) => sum + d.count, 0);
   const avgPerPeriod = chartData.length > 0 ? (totalCompleted / chartData.length).toFixed(1) : '0';
   const avgLabel =
-    timeRange === 'weekly' ? 'Avg/Day' : timeRange === 'monthly' ? 'Avg/Week' : 'Avg/Month';
+    timeRange === 'weekly'
+      ? t('history.avgDay')
+      : timeRange === 'monthly'
+        ? t('history.avgWeek')
+        : t('history.avgMonth');
   const rangeLabel =
     timeRange === 'weekly'
-      ? 'Last 7 days'
+      ? t('history.last7Days')
       : timeRange === 'monthly'
-        ? 'Last 4 weeks'
-        : 'Last 12 months';
+        ? t('history.last4Weeks')
+        : t('history.last12Months');
 
   const header = (
     <ScreenHeader
       title={t('nav.taskHistory')}
       subtitle={t('history.subtitle')}
-      left={<IconButton icon={ChevronLeft} label="Back" onPress={() => router.back()} />}
+      left={<IconButton icon={ChevronLeft} label={t('common.back')} onPress={() => router.back()} />}
     />
   );
 
@@ -153,7 +157,7 @@ export default function TaskHistory() {
           <View className="rounded-full bg-muted p-4">
             <Icon as={Clock} size={26} className="text-muted-foreground" />
           </View>
-          <Text className="text-sm text-muted-foreground">Loading your task history...</Text>
+          <Text className="text-sm text-muted-foreground">{t('history.loading')}</Text>
         </View>
       </Screen>
     );
@@ -166,7 +170,7 @@ export default function TaskHistory() {
         <EmptyState
           icon={BarChart3}
           title={t('history.empty')}
-          description="Complete some tasks to see your productivity patterns here."
+          description={t('history.emptyDescription')}
         />
       </Screen>
     );
@@ -192,7 +196,7 @@ export default function TaskHistory() {
               variant={timeRange === range.value ? 'default' : 'ghost'}
               className="flex-1 rounded-full"
               onPress={() => setTimeRange(range.value)}>
-              <Text>{range.label}</Text>
+              <Text>{t(range.labelKey)}</Text>
             </Button>
           ))}
         </View>
@@ -203,7 +207,7 @@ export default function TaskHistory() {
             <CardContent className="items-center gap-1 p-4">
               <Text className="text-2xl font-bold text-foreground">{totalCompleted}</Text>
               <Text className="text-[10px] uppercase tracking-widest text-muted-foreground">
-                Total Tasks
+                {t('history.totalTasks')}
               </Text>
             </CardContent>
           </Card>
@@ -219,13 +223,13 @@ export default function TaskHistory() {
         </View>
 
         {/* Chart */}
-        <SectionTitle>Tasks Completed</SectionTitle>
+        <SectionTitle>{t('history.tasksCompleted')}</SectionTitle>
         <Card className="gap-0 rounded-2xl py-0">
           <CardContent className="p-4">
             <View className="flex-row items-center justify-between gap-2">
               <Text className="text-sm text-muted-foreground">{rangeLabel}</Text>
               <Badge variant="secondary" className="rounded-full">
-                <Text>{totalCompleted} completed</Text>
+                <Text>{t('history.completed', { count: totalCompleted })}</Text>
               </Badge>
             </View>
 

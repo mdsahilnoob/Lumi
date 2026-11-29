@@ -4,19 +4,19 @@ import { useRouter } from 'expo-router';
 import { ArrowLeft } from '@/lib/icons';
 import { useHabitStore } from './store/habitStore';
 import { Screen, ScreenHeader, SectionTitle } from '@/components/app/screen';
-import { useTranslation } from '@/utils/i18n';
+import { useTranslation, type TranslationKey } from '@/utils/i18n';
 import { IconButton } from '@/components/app/icon-button';
 import { Text } from '@/components/ui/text';
 import { Button } from '@/components/ui/button';
 import { HabitHeatmap } from './components/HabitHeatmap';
 import { cn } from '@/lib/utils';
 
-const VIEW_MODES = [
-  { key: 'dots', label: 'Dots' },
-  { key: 'stripes', label: 'Stripes' },
-  { key: 'intensity', label: 'Intensity' },
-  { key: 'blend', label: 'Blend' },
-] as const;
+const VIEW_MODES: { key: 'dots' | 'stripes' | 'intensity' | 'blend'; labelKey: TranslationKey }[] = [
+  { key: 'dots', labelKey: 'analysis.dots' },
+  { key: 'stripes', labelKey: 'analysis.stripes' },
+  { key: 'intensity', labelKey: 'analysis.intensity' },
+  { key: 'blend', labelKey: 'analysis.blend' },
+];
 
 type ViewMode = (typeof VIEW_MODES)[number]['key'];
 
@@ -60,7 +60,7 @@ export default function HabitsAnalysis() {
       <ScreenHeader
         title={t('nav.analysis')}
         left={
-          <IconButton icon={ArrowLeft} label="Back" onPress={() => router.push('/habits')} />
+          <IconButton icon={ArrowLeft} label={t('common.back')} onPress={() => router.push('/habits')} />
         }
       />
 
@@ -80,7 +80,7 @@ export default function HabitsAnalysis() {
               variant={viewMode === mode.key ? 'default' : 'ghost'}
               className="flex-1 rounded-full"
               onPress={() => setViewMode(mode.key)}>
-              <Text>{mode.label}</Text>
+              <Text>{t(mode.labelKey)}</Text>
             </Button>
           ))}
         </View>
@@ -88,7 +88,7 @@ export default function HabitsAnalysis() {
         {/* Habit filter */}
         {habits.length > 0 ? (
           <View className="mb-4">
-            <SectionTitle className="mt-0 px-0">Streaks</SectionTitle>
+            <SectionTitle className="mt-0 px-0">{t('analysis.streaks')}</SectionTitle>
             <View className="flex-row flex-wrap gap-2">
               {habits.map(habit => {
                 const selected = selectedHabits.includes(habit.id!);
@@ -96,7 +96,7 @@ export default function HabitsAnalysis() {
                   <Pressable
                     key={habit.id}
                     onPress={() => toggleHabitSelection(habit.id!)}
-                    accessibilityLabel={`Toggle ${habit.title}`}
+                    accessibilityLabel={t('analysis.toggleHabit', { title: habit.title })}
                     className={cn(
                       'flex-row items-center gap-1.5 rounded-full border px-3 py-1.5',
                       selected ? 'border-primary bg-primary' : 'border-border bg-card'

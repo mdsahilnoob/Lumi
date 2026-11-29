@@ -1,6 +1,8 @@
 import { DateTime } from 'luxon';
 import TodayWidget from '@/widgets/TodayWidget';
 import { db } from './database';
+import { translate } from './i18n';
+import { useLanguageStore } from '@/app/store/languageStore';
 
 /**
  * Push today's tasks and habit check-ins into the home-screen widget.
@@ -34,6 +36,11 @@ export const updateTodayWidget = async (): Promise<void> => {
       updatedAt: DateTime.now().toFormat('h:mm a'),
       tasks,
       habits,
+      labels: {
+        noTasks: translate(useLanguageStore.getState().language, 'widget.noTasks'),
+        openToAdd: translate(useLanguageStore.getState().language, 'widget.openToAdd'),
+        quickAdd: translate(useLanguageStore.getState().language, 'widget.quickAdd'),
+      },
     });
   } catch (error) {
     console.warn('Unable to update the home-screen widget:', error);

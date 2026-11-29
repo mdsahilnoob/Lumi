@@ -29,6 +29,9 @@ import NotesScreen from '@/app/notes';
 import ReflectionsScreen from '@/app/reflections';
 import TasksScreen from '@/app/tasks';
 import SettingsScreen from '@/app/settings';
+import NewHabitScreen from '@/app/habits/new';
+import ProductivityPatterns from '@/app/components/TaskHistoryChart';
+import type { Task } from '@/utils/database';
 import { useLanguageStore } from '@/app/store/languageStore';
 import { useUserStore } from '@/app/store/userStore';
 import { useTaskStore } from '@/app/store/taskStore';
@@ -70,6 +73,14 @@ afterAll(() => {
   useLanguageStore.setState({ language: 'en' });
 });
 
+const completedTask: Task = {
+  id: 1,
+  title: 'Finished task',
+  status: 'done',
+  created_at: '2026-11-01T10:00:00.000Z',
+  completed_at: '2026-11-02T10:00:00.000Z',
+};
+
 describe('Hindi screen rendering', () => {
   it('translates Home and navigation cards', async () => {
     const { getByText } = await render(wrap(<HomeScreen />));
@@ -105,5 +116,25 @@ describe('Hindi screen rendering', () => {
     expect(getByText('सेटिंग्स')).toBeTruthy();
     expect(getByText('थीम')).toBeTruthy();
     expect(getByText('भाषा')).toBeTruthy();
+  });
+
+  it('translates the New Streak creation copy', async () => {
+    const { getByText } = await render(wrap(<NewHabitScreen />));
+
+    expect(getByText('नई स्ट्रीक')).toBeTruthy();
+    expect(getByText('नाम')).toBeTruthy();
+    expect(getByText('हफ्ते में दिन')).toBeTruthy();
+    expect(getByText('बनाएँ')).toBeTruthy();
+  });
+
+  it('translates the task history chart legends', async () => {
+    const { getByText } = await render(
+      wrap(<ProductivityPatterns tasks={[completedTask]} />)
+    );
+
+    expect(getByText('उत्पादकता पैटर्न')).toBeTruthy();
+    expect(getByText('कुल कार्य')).toBeTruthy();
+    expect(getByText('सप्ताह के दिन')).toBeTruthy();
+    expect(getByText('दिन का समय')).toBeTruthy();
   });
 });

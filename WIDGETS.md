@@ -23,6 +23,7 @@
 - Up to 4 open tasks that are due today/overdue or have no due date.
 - Up to 4 active habits with today's check-in state.
 - Last-updated time.
+- Static labels follow the in-app language (English/Hindi) via the snapshot.
 - **Quick add** opens `myapp://quick-capture` from the iOS widget via `Link`.
   Android's Expo widgets API does not expose a URL/link action, so Android
   shows “Open Lumi to add” instead.
@@ -40,8 +41,8 @@
 ## Verification
 
 - `npx tsc --noEmit` → 0 errors.
-- `npx jest __tests__/utils/widgetData.test.ts __tests__/config/widget.test.ts` → 5 passed.
-- Full suite → 312 tests passed.
+- `npx jest __tests__/utils/widgetData.test.ts __tests__/config/widget.test.ts` → 6 passed.
+- Full suite → 321 tests passed.
 - `npx expo export --platform android` → Hermes bundle 9.1 MB.
 - `npx expo-doctor` → 19/19.
 - `npx expo prebuild --platform android` → widget provider + manifest receiver generated.

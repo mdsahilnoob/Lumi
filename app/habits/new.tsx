@@ -42,17 +42,17 @@ export default function NewHabit() {
     <Screen>
       <ScreenHeader
         title={t('nav.newHabit')}
-        left={<IconButton icon={ArrowLeft} label="Back" onPress={() => router.back()} />}
+        left={<IconButton icon={ArrowLeft} label={t('common.back')} onPress={() => router.back()} />}
       />
 
       <ScrollView
         className="flex-1 px-5"
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{ paddingBottom: 24 }}>
-        <SectionTitle className="mt-2 px-0">Name</SectionTitle>
+        <SectionTitle className="mt-2 px-0">{t('habits.name')}</SectionTitle>
         <Input
           className="h-12 rounded-xl text-lg"
-          placeholder="e.g., Reading"
+          placeholder={t('habits.namePlaceholder')}
           value={title}
           onChangeText={setTitle}
           autoFocus
@@ -60,13 +60,13 @@ export default function NewHabit() {
           onSubmitEditing={handleCreate}
         />
 
-        <SectionTitle className="mt-6 px-0">Color</SectionTitle>
+        <SectionTitle className="mt-6 px-0">{t('habits.color')}</SectionTitle>
         <View className="mt-1 flex-row flex-wrap gap-3">
           {PASTEL_COLORS.map(color => (
             <Pressable
               key={color}
               onPress={() => setSelectedColor(color)}
-              accessibilityLabel={`Select color ${color}`}
+              accessibilityLabel={t('habit.selectColor', { color })}
               className={cn(
                 'size-9 rounded-full border border-border',
                 selectedColor === color && 'border-2 border-foreground'
@@ -76,13 +76,13 @@ export default function NewHabit() {
           ))}
         </View>
 
-        <SectionTitle className="mt-6 px-0">Weekly target</SectionTitle>
+        <SectionTitle className="mt-6 px-0">{t('habits.weeklyTarget')}</SectionTitle>
         <View className="mb-3 flex-row items-center justify-between">
           <View className="flex-row items-center gap-2">
             <Icon as={Target} size={16} className="text-muted-foreground" />
-            <Text className="text-sm text-muted-foreground">Days per week</Text>
+            <Text className="text-sm text-muted-foreground">{t('habits.daysPerWeek')}</Text>
           </View>
-          <Text className="text-sm font-medium">{goalPerWeek} / week</Text>
+          <Text className="text-sm font-medium">{t('habits.perWeek', { count: goalPerWeek })}</Text>
         </View>
         <View className="flex-row gap-1">
           {WEEKLY_GOAL_OPTIONS.map(day => (
@@ -92,7 +92,7 @@ export default function NewHabit() {
               variant={goalPerWeek === day ? 'default' : 'outline'}
               className="h-10 flex-1 rounded-full px-0"
               onPress={() => setGoalPerWeek(day)}
-              accessibilityLabel={`${day} days per week`}>
+              accessibilityLabel={t('habits.daysPerWeekA11y', { count: day })}>
               <Text>{day}</Text>
             </Button>
           ))}

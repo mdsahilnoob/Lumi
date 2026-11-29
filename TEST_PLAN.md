@@ -72,7 +72,7 @@ known defects listed in §8 remain documented and ticketed.
 | Localization | `__tests__/utils/i18n.test.ts`, `__tests__/screens/localization.test.tsx` | English/Hindi strings, interpolation, Hindi screen rendering |
 | Home-screen widget | `__tests__/utils/widgetData.test.ts`, `__tests__/config/widget.test.ts` | snapshot data, plugin config, generated Android provider |
 
-Current run: **41 suites / 317 tests**. Statement coverage: **57%+** (run
+Current run: **41 suites / 321 tests**. Statement coverage: **57%+** (run
 `npm run test:ci` for the exact table). The remaining uncovered code is native
 shell/config and UI branches that require a device.
 
