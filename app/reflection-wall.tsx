@@ -24,6 +24,7 @@ import { Text } from '@/components/ui/text';
 import { Button } from '@/components/ui/button';
 import { Icon } from '@/components/ui/icon';
 import { Dialog, DialogContent } from '@/components/ui/dialog';
+import { useTranslation } from '@/utils/i18n';
 
 type MoodKey = 'bright' | 'calm' | 'reflective' | 'heavy' | 'neutral';
 type EnergyLevel = 'low' | 'medium' | 'high';
@@ -355,6 +356,7 @@ const computeStats = (entries: EnhancedReflection[]) => {
 
 export default function ReflectionWall() {
   const router = useRouter();
+  const { t } = useTranslation();
   const { reflections, refreshReflections } = useReflectionStore();
   const [capsule, setCapsule] = React.useState<EnhancedReflection | null>(null);
   const [openBook, setOpenBook] = React.useState<{
@@ -462,13 +464,13 @@ export default function ReflectionWall() {
     return (
       <Screen>
         <ScreenHeader
-          title="Reflections Wall"
+          title={t('nav.wall')}
           left={<IconButton icon={ArrowLeft} label="Back" onPress={() => router.back()} />}
         />
         <EmptyState
           icon={Sparkles}
-          title="Your wall is waiting"
-          description="Once you log reflections they will bloom here 🌱"
+          title={t('wall.emptyTitle')}
+          description={t('wall.emptyDescription')}
         />
       </Screen>
     );
@@ -477,8 +479,8 @@ export default function ReflectionWall() {
   return (
     <Screen>
       <ScreenHeader
-        title="Reflections Wall"
-        subtitle="A living shelf of your moods"
+        title={t('nav.wall')}
+        subtitle={t('wall.subtitle')}
         left={<IconButton icon={ArrowLeft} label="Back" onPress={() => router.back()} />}
       />
 

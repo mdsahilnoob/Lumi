@@ -5,6 +5,7 @@ import { Text } from '@/components/ui/text';
 import { Button } from '@/components/ui/button';
 import { Icon } from '@/components/ui/icon';
 import { Sparkles, X } from '@/lib/icons';
+import { useTranslation } from '@/utils/i18n';
 
 interface UpdateModalProps {
   visible: boolean;
@@ -19,6 +20,7 @@ export const UpdateModal: React.FC<UpdateModalProps> = ({
   onClose,
   onDismiss,
 }) => {
+  const { t } = useTranslation();
   if (!updateInfo || !updateInfo.updateAvailable) {
     return null;
   }
@@ -61,7 +63,7 @@ export const UpdateModal: React.FC<UpdateModalProps> = ({
           </View>
 
           <View className="gap-1">
-            <Text className="text-2xl font-semibold tracking-tight">Update Available!</Text>
+            <Text className="text-2xl font-semibold tracking-tight">{t('update.title')}</Text>
             <Text className="text-sm text-muted-foreground">
               Version {updateInfo.latestVersion} · you have {updateInfo.currentVersion}
             </Text>
@@ -74,10 +76,10 @@ export const UpdateModal: React.FC<UpdateModalProps> = ({
 
           <View className="gap-2">
             <Button className="rounded-full" onPress={handleUpdate}>
-              <Text>Update Now</Text>
+              <Text>{t('update.now')}</Text>
             </Button>
             <Button variant="outline" className="rounded-full" onPress={handleDismiss}>
-              <Text>Maybe Later</Text>
+              <Text>{t('update.later')}</Text>
             </Button>
           </View>
         </View>

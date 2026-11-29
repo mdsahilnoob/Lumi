@@ -5,6 +5,7 @@ import { NotebookPen, ChevronRight, Tag } from '@/lib/icons';
 import { useMemoryStore } from './store/memoryStore';
 import InputContainer from './components/inputContainer';
 import { clientTools } from '@/utils/tools';
+import { useTranslation } from '@/utils/i18n';
 import { Screen, ScreenHeader, EmptyState } from '@/components/app/screen';
 import { Card, CardContent } from '@/components/ui/card';
 import { Text } from '@/components/ui/text';
@@ -13,6 +14,7 @@ import { Icon } from '@/components/ui/icon';
 
 export default function Notes() {
   const router = useRouter();
+  const { t } = useTranslation();
   const [userResponse, setUserResponse] = React.useState('');
   const [isRecording, setIsRecording] = React.useState(false);
   const [refreshing, setRefreshing] = React.useState(false);
@@ -61,7 +63,7 @@ export default function Notes() {
 
   return (
     <Screen>
-      <ScreenHeader title="Notes" subtitle="Every thought, captured" />
+      <ScreenHeader title={t('nav.notes')} subtitle={t('notes.subtitle')} />
 
       <KeyboardAvoidingView
         className="flex-1"
@@ -105,8 +107,8 @@ export default function Notes() {
             {filteredMemories.length === 0 ? (
               <EmptyState
                 icon={NotebookPen}
-                title="Capture your thoughts"
-                description={'Try "work: meeting with client tomorrow" or "ideas: location sharing".'}
+                title={t('notes.emptyTitle')}
+                description={t('notes.emptyDescription')}
               />
             ) : (
               filteredMemories.map(note => (
@@ -150,7 +152,7 @@ export default function Notes() {
               handleSubmit={handleSubmit}
               isRecording={isRecording}
               setIsRecording={setIsRecording}
-              placeholder="Write a note…"
+              placeholder={t('notes.placeholder')}
             />
           </View>
         </View>

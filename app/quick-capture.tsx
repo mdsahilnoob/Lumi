@@ -14,17 +14,19 @@ import { useMemoryStore } from './store/memoryStore';
 import { useReflectionStore } from './store/reflectionStore';
 import { clientTools } from '@/utils/tools';
 import { parseTaskInput } from '@/utils/taskParser';
+import { useTranslation, type TranslationKey } from '@/utils/i18n';
 
 type Kind = 'task' | 'note' | 'reflection';
 
-const KINDS: { key: Kind; label: string; icon: typeof ListTodo }[] = [
-  { key: 'task', label: 'Task', icon: ListTodo },
-  { key: 'note', label: 'Note', icon: NotebookPen },
-  { key: 'reflection', label: 'Reflection', icon: BookOpen },
+const KINDS: { key: Kind; labelKey: TranslationKey; icon: typeof ListTodo }[] = [
+  { key: 'task', labelKey: 'quick.task', icon: ListTodo },
+  { key: 'note', labelKey: 'quick.note', icon: NotebookPen },
+  { key: 'reflection', labelKey: 'quick.reflection', icon: BookOpen },
 ];
 
 export default function QuickCaptureScreen() {
   const router = useRouter();
+  const { t } = useTranslation();
   const [kind, setKind] = React.useState<Kind>('task');
   const [text, setText] = React.useState('');
   const [saving, setSaving] = React.useState(false);
@@ -63,8 +65,8 @@ export default function QuickCaptureScreen() {
   return (
     <Screen>
       <ScreenHeader
-        title="Quick capture"
-        subtitle="Get it out of your head"
+        title={t('nav.quickCapture')}
+        subtitle={t('quick.subtitle')}
         right={<IconButton icon={Check} label="Save" onPress={save} />}
       />
       <KeyboardAvoidingView
@@ -79,7 +81,7 @@ export default function QuickCaptureScreen() {
               className="flex-1 rounded-full"
               onPress={() => setKind(item.key)}>
               <Icon as={item.icon} size={14} />
-              <Text>{item.label}</Text>
+              <Text>{t(item.labelKey)}</Text>
             </Button>
           ))}
         </View>
@@ -90,10 +92,10 @@ export default function QuickCaptureScreen() {
             onChangeText={setText}
             placeholder={
               kind === 'task'
-                ? 'Call mom tomorrow at 5pm'
+                ? t('quick.taskPlaceholder')
                 : kind === 'note'
-                  ? 'A thought worth keeping…'
-                  : 'How was your day?'
+                  ? t('quick.notePlaceholder')
+                  : t('quick.reflectionPlaceholder')
             }
             multiline
             className="min-h-40 rounded-2xl border border-input bg-card p-4"
@@ -109,7 +111,7 @@ export default function QuickCaptureScreen() {
             disabled={!text.trim() || saving}
             onPress={save}>
             <Icon as={Check} size={18} />
-            <Text>{saved ? 'Saved' : saving ? 'Saving…' : 'Save'}</Text>
+            <Text>{saved ? 'Saved' : saving ? 'Saving…' : t('quick.save')}</Text>
           </Button>
         </View>
       </KeyboardAvoidingView>

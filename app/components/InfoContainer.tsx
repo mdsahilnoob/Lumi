@@ -8,6 +8,7 @@ import type { Task } from '@/utils/database';
 import { Text } from '@/components/ui/text';
 import { Button } from '@/components/ui/button';
 import { Icon } from '@/components/ui/icon';
+import { useTranslation } from '@/utils/i18n';
 import { CalendarDays, CheckCircle2, Circle, Trash2 } from '@/lib/icons';
 
 export interface InfoMessageItem {
@@ -28,6 +29,7 @@ export interface InfoMessageProps {
 
 const InfoContainer: React.FC<InfoMessageProps> = ({ items }) => {
   const router = useRouter();
+  const { t } = useTranslation();
   const { updateTask, deleteTask } = useTaskStore();
   const { deleteMemory } = useMemoryStore();
   const [taskStatuses, setTaskStatuses] = useState<Map<string | number, 'done' | 'todo'>>(
@@ -91,7 +93,7 @@ const InfoContainer: React.FC<InfoMessageProps> = ({ items }) => {
                     <View className="flex-row items-center gap-1">
                       <Icon as={CalendarDays} size={12} className="text-muted-foreground" />
                       <Text className="text-xs text-muted-foreground">
-                        Due: {formatDate(item.due_date)}
+                        {t('common.due')}: {formatDate(item.due_date)}
                       </Text>
                     </View>
                   ) : null}
@@ -99,7 +101,7 @@ const InfoContainer: React.FC<InfoMessageProps> = ({ items }) => {
                     <View className="flex-row items-center gap-1">
                       <Icon as={CalendarDays} size={12} className="text-muted-foreground" />
                       <Text className="text-xs text-muted-foreground">
-                        Reminder: {formatDate(item.reminder_date)}
+                        {t('common.reminder')}: {formatDate(item.reminder_date)}
                       </Text>
                     </View>
                   ) : null}

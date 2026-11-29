@@ -20,19 +20,21 @@ import { useMemoryStore } from './store/memoryStore';
 import { useHabitStore } from './store/habitStore';
 import { useReflectionStore } from './store/reflectionStore';
 import { DateTime } from 'luxon';
+import { useTranslation, type TranslationKey } from '@/utils/i18n';
 
 type Filter = 'all' | 'tasks' | 'notes' | 'habits' | 'reflections';
 
-const FILTERS: { key: Filter; label: string }[] = [
-  { key: 'all', label: 'All' },
-  { key: 'tasks', label: 'Tasks' },
-  { key: 'notes', label: 'Notes' },
-  { key: 'habits', label: 'Habits' },
-  { key: 'reflections', label: 'Reflections' },
+const FILTERS: { key: Filter; labelKey: TranslationKey }[] = [
+  { key: 'all', labelKey: 'search.all' },
+  { key: 'tasks', labelKey: 'nav.tasks' },
+  { key: 'notes', labelKey: 'nav.notes' },
+  { key: 'habits', labelKey: 'nav.habits' },
+  { key: 'reflections', labelKey: 'nav.reflections' },
 ];
 
 export default function SearchScreen() {
   const router = useRouter();
+  const { t } = useTranslation();
   const [query, setQuery] = React.useState('');
   const [filter, setFilter] = React.useState<Filter>('all');
   const { tasks, refreshTasks } = useTaskStore();
@@ -92,7 +94,7 @@ export default function SearchScreen() {
 
   return (
     <Screen>
-      <ScreenHeader title="Search" subtitle="Find anything you've saved" />
+      <ScreenHeader title={t('nav.search')} subtitle={t('search.subtitle')} />
 
       <View className="flex-1 gap-3 px-5">
         <View className="flex-row items-center gap-2">
@@ -118,7 +120,7 @@ export default function SearchScreen() {
               variant={filter === item.key ? 'default' : 'outline'}
               className="h-8 rounded-full px-3"
               onPress={() => setFilter(item.key)}>
-              <Text>{item.label}</Text>
+              <Text>{t(item.labelKey)}</Text>
             </Button>
           ))}
         </ScrollView>
@@ -130,14 +132,14 @@ export default function SearchScreen() {
           {!term ? (
             <EmptyState
               icon={SearchIcon}
-              title="Search everything"
-              description="One place for tasks, notes, habits and reflections."
+              title={t('search.everythingTitle')}
+              description={t('search.everythingDescription')}
             />
           ) : total === 0 ? (
             <EmptyState
               icon={SearchIcon}
-              title="No matches"
-              description={`Nothing found for “${query.trim()}”.`}
+              title={t('search.noMatches')}
+              description={t('search.noMatchesDescription', { query: query.trim() })}
             />
           ) : (
             <>

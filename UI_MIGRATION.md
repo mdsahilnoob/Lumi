@@ -35,6 +35,7 @@ Status: **complete for every route and shared component.**
 - Accent palette (neutral/blue/emerald/rose/amber).
 - Localization foundation (English/Hindi) for Home, Onboarding and Settings.
 - Home-screen widget (`expo-widgets`): today's tasks + habit check-ins, updated on store changes/app foreground; iOS quick-add deep link. See `WIDGETS.md`.
+- Hindi now covers all route headers, empty states, primary actions and shared components; remaining microcopy is listed in `LOCALIZATION.md`.
 
 ## Conventions
 

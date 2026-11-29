@@ -14,6 +14,7 @@ import React from 'react';
 import { useRouter } from 'expo-router';
 import { ArrowLeft, ArrowUpDown, Archive, BarChart3, ChevronDown, ChevronUp, Flame, Plus, Target, Trophy } from '@/lib/icons';
 import { useHabitStore } from './store/habitStore';
+import { useTranslation } from '@/utils/i18n';
 import type { Habit } from '@/utils/database';
 import { DateTime } from 'luxon';
 import { clientTools } from '@/utils/tools';
@@ -36,6 +37,7 @@ if (Platform.OS === 'android') {
 
 export default function Habits() {
   const router = useRouter();
+  const { t } = useTranslation();
   const [refreshing, setRefreshing] = React.useState(false);
   const [expandedHabitId, setExpandedHabitId] = React.useState<number | null>(null);
   const [editingHabitId, setEditingHabitId] = React.useState<number | null>(null);
@@ -299,7 +301,7 @@ export default function Habits() {
   return (
     <Screen>
       <ScreenHeader
-        title="Streaks"
+        title={t('nav.habits')}
         left={
           <IconButton icon={ArrowLeft} label="Back" onPress={() => router.push('/')} />
         }
@@ -310,7 +312,7 @@ export default function Habits() {
               variant="ghost"
               className="rounded-full"
               onPress={handleSaveReorder}>
-              <Text>Done</Text>
+              <Text>{t('common.done')}</Text>
             </Button>
           ) : (
             <>
@@ -344,8 +346,8 @@ export default function Habits() {
             {habits.length === 0 && (
               <EmptyState
                 icon={Flame}
-                title="No streaks yet."
-                description="Start a new streak."
+                title={t('habits.emptyTitle')}
+                description={t('habits.emptyDescription')}
               />
             )}
 
@@ -440,7 +442,7 @@ export default function Habits() {
                   variant="ghost"
                   className="size-14 rounded-full"
                   onPress={() => router.push('/habits/new')}
-                  accessibilityLabel="New streak">
+                  accessibilityLabel={t('habits.new')}>
                   <Icon as={Plus} size={32} />
                 </Button>
               </View>

@@ -5,6 +5,7 @@ import { ArrowLeft, Target } from '@/lib/icons';
 import { PASTEL_COLORS, useHabitStore } from '../store/habitStore';
 import { clientTools } from '@/utils/tools';
 import { Screen, ScreenHeader, SectionTitle } from '@/components/app/screen';
+import { useTranslation } from '@/utils/i18n';
 import { IconButton } from '@/components/app/icon-button';
 import { Text } from '@/components/ui/text';
 import { Button } from '@/components/ui/button';
@@ -16,6 +17,7 @@ const WEEKLY_GOAL_OPTIONS = [1, 2, 3, 4, 5, 6, 7] as const;
 
 export default function NewHabit() {
   const router = useRouter();
+  const { t } = useTranslation();
   const { refreshHabits } = useHabitStore();
   const [title, setTitle] = React.useState('');
   const [selectedColor, setSelectedColor] = React.useState<string>(PASTEL_COLORS[0]);
@@ -39,7 +41,7 @@ export default function NewHabit() {
   return (
     <Screen>
       <ScreenHeader
-        title="New Streak"
+        title={t('nav.newHabit')}
         left={<IconButton icon={ArrowLeft} label="Back" onPress={() => router.back()} />}
       />
 
@@ -103,7 +105,7 @@ export default function NewHabit() {
           className="rounded-full"
           disabled={!title.trim()}
           onPress={handleCreate}>
-          <Text>Create</Text>
+          <Text>{t('common.create')}</Text>
         </Button>
       </View>
     </Screen>

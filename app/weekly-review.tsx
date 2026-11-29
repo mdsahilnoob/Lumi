@@ -14,6 +14,7 @@ import { Separator } from '@/components/ui/separator';
 import { useTaskStore } from './store/taskStore';
 import { useHabitStore } from './store/habitStore';
 import { useReflectionStore } from './store/reflectionStore';
+import { useTranslation } from '@/utils/i18n';
 
 const startOfWindow = () => DateTime.now().startOf('day').minus({ days: 6 });
 
@@ -43,6 +44,7 @@ export default function WeeklyReviewScreen() {
   const { tasks, refreshTasks } = useTaskStore();
   const { habits, refreshHabits } = useHabitStore();
   const { reflections, refreshReflections } = useReflectionStore();
+  const { t } = useTranslation();
 
   React.useEffect(() => {
     refreshTasks();
@@ -94,12 +96,12 @@ export default function WeeklyReviewScreen() {
   return (
     <Screen>
       <ScreenHeader
-        title="Weekly review"
+        title={t('nav.weekly')}
         subtitle={`${start.toFormat('MMM d')} – ${DateTime.now().toFormat('MMM d')}`}
         right={
           <Button size="sm" className="rounded-full" onPress={share}>
             <Icon as={Share2} size={14} />
-            <Text>Share</Text>
+            <Text>{t('weekly.share')}</Text>
           </Button>
         }
       />
@@ -111,7 +113,7 @@ export default function WeeklyReviewScreen() {
           <View className="gap-3">
             <Card className="rounded-2xl">
               <CardHeader className="pb-2">
-                <CardTitle>This week</CardTitle>
+                <CardTitle>{t('weekly.thisWeek')}</CardTitle>
               </CardHeader>
               <CardContent className="gap-4">
                 <View className="flex-row items-center gap-3">
@@ -120,7 +122,7 @@ export default function WeeklyReviewScreen() {
                   </View>
                   <View className="flex-1">
                     <Text className="text-2xl font-semibold">{completedTasks}</Text>
-                    <Text className="text-xs text-muted-foreground">tasks completed</Text>
+                    <Text className="text-xs text-muted-foreground">{t('weekly.tasksCompleted')}</Text>
                   </View>
                 </View>
 
@@ -132,7 +134,7 @@ export default function WeeklyReviewScreen() {
                   </View>
                   <View className="flex-1">
                     <Text className="text-2xl font-semibold">{habitCheckIns}</Text>
-                    <Text className="text-xs text-muted-foreground">habit check-ins</Text>
+                    <Text className="text-xs text-muted-foreground">{t('weekly.habitCheckins')}</Text>
                   </View>
                   <Text className="text-sm text-muted-foreground">{habitRate}%</Text>
                 </View>
@@ -146,7 +148,7 @@ export default function WeeklyReviewScreen() {
                   </View>
                   <View className="flex-1">
                     <Text className="text-2xl font-semibold">{topStreak}</Text>
-                    <Text className="text-xs text-muted-foreground">best streak (days)</Text>
+                    <Text className="text-xs text-muted-foreground">{t('weekly.bestStreak')}</Text>
                   </View>
                 </View>
 
@@ -156,7 +158,7 @@ export default function WeeklyReviewScreen() {
                   </View>
                   <View className="flex-1">
                     <Text className="text-2xl font-semibold">{weekReflections}</Text>
-                    <Text className="text-xs text-muted-foreground">reflections written</Text>
+                    <Text className="text-xs text-muted-foreground">{t('weekly.reflections')}</Text>
                   </View>
                 </View>
               </CardContent>

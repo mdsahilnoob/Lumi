@@ -6,6 +6,7 @@ import { useVoiceRecognition } from '@/hooks/useVoiceRecognition';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Icon } from '@/components/ui/icon';
+import { useTranslation } from '@/utils/i18n';
 
 export default function InputContainer({
   userResponse,
@@ -29,6 +30,7 @@ export default function InputContainer({
   containerStyle?: StyleProp<ViewStyle>;
 }) {
   const processedResultsRef = React.useRef<Set<string>>(new Set());
+  const { t } = useTranslation();
   const { state, startRecognizing, stopRecognizing, resetState } = useVoiceRecognition();
   const [loading, setLoading] = React.useState(false);
 
@@ -82,7 +84,7 @@ export default function InputContainer({
       style={containerStyle}>
       <Input
         className="min-h-11 flex-1 border-0 bg-transparent px-0 py-2"
-        placeholder={isRecording ? 'Listening...' : placeholder || 'Ask anything'}
+        placeholder={isRecording ? t('input.listening') : placeholder || t('input.ask')}
         onChangeText={setUserResponse}
         value={userResponse}
         multiline

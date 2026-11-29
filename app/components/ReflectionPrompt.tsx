@@ -4,6 +4,7 @@ import { RefreshCw } from '@/lib/icons';
 import { Text } from '@/components/ui/text';
 import { Button } from '@/components/ui/button';
 import { Icon } from '@/components/ui/icon';
+import { useTranslation } from '@/utils/i18n';
 
 const PROMPTS = [
   'What was the most enjoyable activity you did today and why did it stand out?',
@@ -35,6 +36,7 @@ export const ReflectionPrompt: React.FC<ReflectionPromptProps> = ({
   const [currentPrompt, setCurrentPrompt] = React.useState(
     () => PROMPTS[Math.floor(Math.random() * PROMPTS.length)]
   );
+  const { t } = useTranslation();
 
   const getNewPrompt = () => {
     let newPrompt = currentPrompt;
@@ -48,14 +50,14 @@ export const ReflectionPrompt: React.FC<ReflectionPromptProps> = ({
     <View className="gap-2 rounded-2xl border border-border bg-muted/40 p-4">
       <View className="flex-row items-center justify-between">
         <Text className="text-xs font-medium text-muted-foreground">
-          {selectedPrompt ? 'Selected ✓ - Type your answer below' : 'Tap prompt to select'}
+          {selectedPrompt ? t('prompt.selected') : t('prompt.tap')}
         </Text>
         <Button
           testID="reflection-prompt-refresh"
           variant="ghost"
           size="icon"
           className="size-8 rounded-full"
-          accessibilityLabel="New prompt"
+          accessibilityLabel={t('prompt.new')}
           onPress={getNewPrompt}>
           <Icon as={RefreshCw} size={14} className="text-muted-foreground" />
         </Button>

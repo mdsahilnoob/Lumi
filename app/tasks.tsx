@@ -34,6 +34,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import type { Task, RecurringReminder } from '@/utils/database';
+import { useTranslation, type TranslationKey } from '@/utils/i18n';
 
 type TaskItem = Task & { type?: 'task' };
 type TaskRecurrence = NonNullable<Task['recurrence']>;
@@ -284,6 +285,7 @@ function RecurringRow({
 
 export default function Tasks() {
   const router = useRouter();
+  const { t } = useTranslation();
   const insets = useSafeAreaInsets();
   const [userResponse, setUserResponse] = React.useState('');
   const [isRecording, setIsRecording] = React.useState(false);
@@ -558,10 +560,21 @@ export default function Tasks() {
 
   const hasNoItems = tasks.length === 0 && recurringReminders.length === 0;
 
+  const sectionLabel = (key: string) => {
+    const labels: Record<string, TranslationKey> = {
+      Overdue: 'common.overdue',
+      Today: 'common.today',
+      Tomorrow: 'common.tomorrow',
+      'No Date': 'common.noDate',
+      Recurring: 'common.recurring',
+    };
+    return labels[key] ? t(labels[key]) : key;
+  };
+
   return (
     <Screen>
       <ScreenHeader
-        title="Tasks"
+        title={t('nav.tasks')}
         left={
           <IconButton
             icon={ArrowLeft}
@@ -645,7 +658,7 @@ export default function Tasks() {
 
               return (
                 <View key={sectionKey} className={sectionIndex === 0 ? 'mt-1' : undefined}>
-                  <SectionHeader title={sectionKey} count={sectionTasks.length} />
+                  <SectionHeader title={sectionLabel(sectionKey)} count={sectionTasks.length} />
                   <Card className="gap-0 rounded-2xl py-0">
                     <CardContent className="p-0">
                       {sectionTasks.map((cachedTask, index) => {
@@ -673,7 +686,7 @@ export default function Tasks() {
 
             {recurringReminders.length > 0 ? (
               <View className={tasks.length === 0 ? 'mt-1' : undefined}>
-                <SectionHeader title="Recurring" count={recurringReminders.length} />
+                <SectionHeader title={t('common.recurring')} count={recurringReminders.length} />
                 <Card className="gap-0 rounded-2xl py-0">
                   <CardContent className="p-0">
                     {recurringReminders.map((reminder, index) => {
@@ -748,7 +761,7 @@ export default function Tasks() {
                 isRecording={isRecording}
                 setIsRecording={setIsRecording}
                 onlyRecording={false}
-                placeholder="Call mom at 9pm"
+                placeholder={t('tasks.addPlaceholder')}
                 containerStyle={{ marginBottom: 0 }}
               />
             </View>

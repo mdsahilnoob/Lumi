@@ -13,6 +13,7 @@ import { Text } from '@/components/ui/text';
 import { Button } from '@/components/ui/button';
 import { Icon } from '@/components/ui/icon';
 import { THEME } from '@/lib/theme';
+import { useTranslation } from '@/utils/i18n';
 
 type HeatmapViewMode = 'stripes' | 'blend' | 'dots' | 'intensity';
 
@@ -40,6 +41,7 @@ export const HabitHeatmap: React.FC<HabitHeatmapProps> = ({
   viewMode = 'stripes',
 }) => {
   const { colorScheme } = useColorScheme();
+  const { t } = useTranslation();
   const palette = THEME[colorScheme === 'dark' ? 'dark' : 'light'];
   const [selectedPeriod, setSelectedPeriod] = React.useState<TimePeriod>('1m');
   const screenWidth = Dimensions.get('window').width;
@@ -412,7 +414,7 @@ export const HabitHeatmap: React.FC<HabitHeatmapProps> = ({
     return (
       <View className="gap-3">
         <Card className="min-h-40 justify-center rounded-2xl p-0">
-          <EmptyState icon={BarChart3} title="Select streaks to view heatmap" />
+          <EmptyState icon={BarChart3} title={t('heatmap.empty')} />
         </Card>
       </View>
     );
@@ -423,7 +425,7 @@ export const HabitHeatmap: React.FC<HabitHeatmapProps> = ({
       {/* Heatmap Card */}
       <Card className="gap-3 rounded-2xl p-4">
         <View className="flex-row items-center justify-between">
-          <Text className="text-base font-semibold">Activity Heatmap</Text>
+          <Text className="text-base font-semibold">{t('heatmap.title')}</Text>
           <Button
             size="icon"
             variant="ghost"

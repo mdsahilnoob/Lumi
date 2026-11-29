@@ -19,6 +19,7 @@ import { Badge } from '@/components/ui/badge';
 import { Progress } from '@/components/ui/progress';
 import { Separator } from '@/components/ui/separator';
 import { Icon } from '@/components/ui/icon';
+import { useTranslation } from '@/utils/i18n';
 
 type TimeRange = 'weekly' | 'monthly' | 'yearly';
 
@@ -30,6 +31,7 @@ const TIME_RANGES: { value: TimeRange; label: string }[] = [
 
 export default function TaskHistory() {
   const router = useRouter();
+  const { t } = useTranslation();
   const [refreshing, setRefreshing] = React.useState(false);
   const [tasks, setTasks] = React.useState<Task[]>([]);
   const [loading, setLoading] = React.useState(true);
@@ -136,8 +138,8 @@ export default function TaskHistory() {
 
   const header = (
     <ScreenHeader
-      title="Task History"
-      subtitle="Your completed tasks over time"
+      title={t('nav.taskHistory')}
+      subtitle={t('history.subtitle')}
       left={<IconButton icon={ChevronLeft} label="Back" onPress={() => router.back()} />}
     />
   );
@@ -163,7 +165,7 @@ export default function TaskHistory() {
         {header}
         <EmptyState
           icon={BarChart3}
-          title="No Task History"
+          title={t('history.empty')}
           description="Complete some tasks to see your productivity patterns here."
         />
       </Screen>

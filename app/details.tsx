@@ -19,11 +19,13 @@ import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Separator } from '@/components/ui/separator';
 import { Text } from '@/components/ui/text';
+import { useTranslation } from '@/utils/i18n';
 
 type InputRefProp = React.ComponentProps<typeof Input>['ref'];
 
 const DetailsPage = () => {
   const router = useRouter();
+  const { t } = useTranslation();
   const { item: itemString } = useLocalSearchParams();
   const item = JSON.parse(itemString as string);
   const [isLoading, setIsLoading] = React.useState<boolean>(false);
@@ -110,7 +112,7 @@ const DetailsPage = () => {
   return (
     <Screen>
       <ScreenHeader
-        title="Note"
+        title={t('nav.note')}
         left={<IconButton icon={ArrowLeft} label="Back" onPress={() => router.back()} />}
         right={
           <>

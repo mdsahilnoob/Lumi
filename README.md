@@ -44,7 +44,7 @@ All data is stored **locally on your device**, giving you complete control and p
 * **Recurring tasks**: daily / weekly / monthly / every N days; completing one creates the next.
 * **Habit goals**: set a weekly target and watch the progress bar fill.
 * **Themes**: light/dark/system plus five accent colours.
-* **English and हिन्दी** language option (core screens).
+* **English and हिन्दी** language option across navigation, screen headers, empty states, primary actions and shared components.
 * **Quick capture** for a task, note or reflection from the Home header.
 * **Home-screen widget** (Android + iOS): today's tasks, habit check-ins and a quick-add link.
 

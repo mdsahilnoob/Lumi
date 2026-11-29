@@ -69,10 +69,10 @@ known defects listed in §8 remain documented and ticketed.
 | Screens | `__tests__/screens/routes.test.tsx` | smoke tests for 17 routes (onboarding branch covered separately, search/weekly/backup/quick-capture included) |
 | Backup & restore | `__tests__/utils/exportImport.test.ts` | JSON/CSV export, AES encryption, restore, notification rescheduling |
 | Notification actions | `__tests__/utils/notificationActions.test.ts` | Done / Snooze 10 min handling |
-| Localization | `__tests__/utils/i18n.test.ts` | English/Hindi strings and interpolation |
+| Localization | `__tests__/utils/i18n.test.ts`, `__tests__/screens/localization.test.tsx` | English/Hindi strings, interpolation, Hindi screen rendering |
 | Home-screen widget | `__tests__/utils/widgetData.test.ts`, `__tests__/config/widget.test.ts` | snapshot data, plugin config, generated Android provider |
 
-Current run: **40 suites / 312 tests**. Statement coverage: **57%+** (run
+Current run: **41 suites / 317 tests**. Statement coverage: **57%+** (run
 `npm run test:ci` for the exact table). The remaining uncovered code is native
 shell/config and UI branches that require a device.
 

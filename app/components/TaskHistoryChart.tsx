@@ -10,12 +10,14 @@ import { Progress } from '@/components/ui/progress';
 import { Separator } from '@/components/ui/separator';
 import { Icon } from '@/components/ui/icon';
 import { cn } from '@/lib/utils';
+import { useTranslation } from '@/utils/i18n';
 
 interface ProductivityPatternsProps {
   tasks: Task[];
 }
 
 const ProductivityPatterns: React.FC<ProductivityPatternsProps> = ({ tasks }) => {
+  const { t } = useTranslation();
   // Analyze productivity patterns
   const patterns = React.useMemo(() => {
     const dayOfWeek = Array(7).fill(0); // Mon-Sun
@@ -92,7 +94,7 @@ const ProductivityPatterns: React.FC<ProductivityPatternsProps> = ({ tasks }) =>
       <Card className="my-1.5 mb-6 gap-0 rounded-2xl py-0">
         <CardContent className="p-5">
           <View className="gap-1">
-            <Text className="text-lg font-semibold text-foreground">Productivity Patterns</Text>
+            <Text className="text-lg font-semibold text-foreground">{t('historyChart.title')}</Text>
             <Text className="text-xs text-muted-foreground">Last 30 days</Text>
           </View>
 
@@ -101,7 +103,7 @@ const ProductivityPatterns: React.FC<ProductivityPatternsProps> = ({ tasks }) =>
               <Icon as={BarChart3} size={26} className="text-muted-foreground" />
             </View>
             <Text className="text-center text-base font-medium text-muted-foreground">
-              No patterns to analyze yet
+              {t('historyChart.empty')}
             </Text>
             <Text className="text-center text-sm text-muted-foreground">
               Complete some tasks to see when you're most productive
@@ -121,7 +123,7 @@ const ProductivityPatterns: React.FC<ProductivityPatternsProps> = ({ tasks }) =>
       <CardContent className="gap-5 p-5">
         <View className="gap-1">
           <View className="flex-row items-center justify-between gap-2">
-            <Text className="text-lg font-semibold text-foreground">Productivity Patterns</Text>
+            <Text className="text-lg font-semibold text-foreground">{t('historyChart.title')}</Text>
             <Badge variant="secondary" className="rounded-full">
               <Icon as={Flame} size={10} className="text-muted-foreground" />
               <Text>{patterns.currentStreak} day streak</Text>

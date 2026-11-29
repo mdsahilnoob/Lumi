@@ -21,6 +21,7 @@ import { Badge } from '@/components/ui/badge';
 import { Progress } from '@/components/ui/progress';
 import { Separator } from '@/components/ui/separator';
 import { Icon } from '@/components/ui/icon';
+import { useTranslation } from '@/utils/i18n';
 
 interface RecentTimelineProps {
   tasks: Task[];
@@ -45,6 +46,7 @@ const getTaskIcon = (task: Task) => {
 };
 
 const RecentTimeline: React.FC<RecentTimelineProps> = ({ tasks, limit = 20 }) => {
+  const { t } = useTranslation();
   // Group tasks by date
   const groupedTasks = React.useMemo(() => {
     const groups: { [key: string]: Task[] } = {};
@@ -94,7 +96,7 @@ const RecentTimeline: React.FC<RecentTimelineProps> = ({ tasks, limit = 20 }) =>
       <Card className="my-1.5 mb-6 gap-0 rounded-2xl py-0">
         <CardContent className="p-5">
           <View className="gap-1">
-            <Text className="text-lg font-semibold text-foreground">Recent Activity</Text>
+            <Text className="text-lg font-semibold text-foreground">{t('timeline.title')}</Text>
             <Text className="text-xs text-muted-foreground">Your completed tasks</Text>
           </View>
 
@@ -103,7 +105,7 @@ const RecentTimeline: React.FC<RecentTimelineProps> = ({ tasks, limit = 20 }) =>
               <Icon as={Clock} size={26} className="text-muted-foreground" />
             </View>
             <Text className="text-center text-base font-medium text-muted-foreground">
-              No completed tasks yet
+              {t('timeline.empty')}
             </Text>
             <Text className="text-center text-sm text-muted-foreground">
               Your recent completions will appear here
@@ -118,7 +120,7 @@ const RecentTimeline: React.FC<RecentTimelineProps> = ({ tasks, limit = 20 }) =>
     <Card className="my-1.5 mb-6 gap-0 rounded-2xl py-0">
       <CardContent className="p-5">
         <View className="gap-1">
-          <Text className="text-lg font-semibold text-foreground">Recent Activity</Text>
+          <Text className="text-lg font-semibold text-foreground">{t('timeline.title')}</Text>
           <Text className="text-xs text-muted-foreground">Your completed tasks</Text>
         </View>
 

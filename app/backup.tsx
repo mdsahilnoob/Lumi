@@ -14,6 +14,7 @@ import { useMemoryStore } from './store/memoryStore';
 import { useHabitStore } from './store/habitStore';
 import { useReflectionStore } from './store/reflectionStore';
 import { updateTodayWidget } from '@/utils/widgetData';
+import { useTranslation } from '@/utils/i18n';
 import {
   exportCsvFiles,
   exportEncryptedBackup,
@@ -23,6 +24,7 @@ import {
 
 export default function BackupScreen() {
   const router = useRouter();
+  const { t } = useTranslation();
   const [busy, setBusy] = React.useState<'json' | 'csv' | 'import' | 'encrypted' | null>(null);
   const [message, setMessage] = React.useState<string | null>(null);
   const [password, setPassword] = React.useState('');
@@ -76,8 +78,8 @@ export default function BackupScreen() {
   return (
     <Screen>
       <ScreenHeader
-        title="Backup & restore"
-        subtitle="Your data, your file"
+        title={t('nav.backup')}
+        subtitle={t('backup.subtitle')}
         left={
           <IconButton
             icon={ChevronLeft}
@@ -95,9 +97,9 @@ export default function BackupScreen() {
                 <Icon as={Archive} size={18} />
               </View>
               <View className="flex-1">
-                <Text className="text-base font-medium">Full JSON backup</Text>
+                <Text className="text-base font-medium">{t('backup.fullJson')}</Text>
                 <Text className="text-xs text-muted-foreground">
-                  Everything, including habit history. Use this to move to a new phone.
+                  {t('backup.fullJsonHint')}
                 </Text>
               </View>
             </View>
@@ -111,7 +113,7 @@ export default function BackupScreen() {
                 })
               }>
               <Icon as={Download} size={16} />
-              <Text>{busy === 'json' ? 'Preparing…' : 'Export JSON'}</Text>
+              <Text>{busy === 'json' ? 'Preparing…' : t('backup.exportJson')}</Text>
             </Button>
           </CardContent>
         </Card>
@@ -123,9 +125,9 @@ export default function BackupScreen() {
                 <Icon as={Lock} size={18} />
               </View>
               <View className="flex-1">
-                <Text className="text-base font-medium">Encrypted backup</Text>
+                <Text className="text-base font-medium">{t('backup.encrypted')}</Text>
                 <Text className="text-xs text-muted-foreground">
-                  AES-256-GCM with your password. Keep the password safe — it cannot be recovered.
+                  {t('backup.encryptedHint')}
                 </Text>
               </View>
             </View>
@@ -147,7 +149,7 @@ export default function BackupScreen() {
                 })
               }>
               <Icon as={Lock} size={16} />
-              <Text>{busy === 'encrypted' ? 'Encrypting…' : 'Export encrypted'}</Text>
+              <Text>{busy === 'encrypted' ? 'Encrypting…' : t('backup.exportEncrypted')}</Text>
             </Button>
           </CardContent>
         </Card>
@@ -159,9 +161,9 @@ export default function BackupScreen() {
                 <Icon as={Download} size={18} />
               </View>
               <View className="flex-1">
-                <Text className="text-base font-medium">Spreadsheet export</Text>
+                <Text className="text-base font-medium">{t('backup.spreadsheet')}</Text>
                 <Text className="text-xs text-muted-foreground">
-                  Tasks, notes, habits and reflections as CSV files.
+                  {t('backup.spreadsheetHint')}
                 </Text>
               </View>
             </View>
@@ -176,12 +178,12 @@ export default function BackupScreen() {
                 })
               }>
               <Icon as={Upload} size={16} />
-              <Text>{busy === 'csv' ? 'Preparing…' : 'Export CSV'}</Text>
+              <Text>{busy === 'csv' ? 'Preparing…' : t('backup.exportCsv')}</Text>
             </Button>
           </CardContent>
         </Card>
 
-        <SectionTitle>Restore</SectionTitle>
+        <SectionTitle>{t('backup.restore')}</SectionTitle>
         <Card className="rounded-2xl">
           <CardContent className="gap-4 p-4">
             <View className="flex-row items-center gap-3">
@@ -189,9 +191,9 @@ export default function BackupScreen() {
                 <Icon as={Upload} size={18} />
               </View>
               <View className="flex-1">
-                <Text className="text-base font-medium">Import a JSON backup</Text>
+                <Text className="text-base font-medium">{t('backup.importJson')}</Text>
                 <Text className="text-xs text-muted-foreground">
-                  Replaces the data currently on this device.
+                  {t('backup.importHint')}
                 </Text>
               </View>
             </View>
@@ -201,7 +203,7 @@ export default function BackupScreen() {
               disabled={busy !== null}
               onPress={handleImport}>
               <Icon as={Upload} size={16} />
-              <Text>{busy === 'import' ? 'Restoring…' : 'Import backup'}</Text>
+              <Text>{busy === 'import' ? 'Restoring…' : t('backup.import')}</Text>
             </Button>
             <Input
               value={importPassword}

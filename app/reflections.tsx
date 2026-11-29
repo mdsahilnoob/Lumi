@@ -11,6 +11,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Text } from '@/components/ui/text';
 import { Icon } from '@/components/ui/icon';
 import { IconButton } from '@/components/app/icon-button';
+import { useTranslation } from '@/utils/i18n';
 
 const parseContent = (content: string) => {
   const lines = content.split('\n');
@@ -24,6 +25,7 @@ const parseContent = (content: string) => {
 
 export default function Reflections() {
   const router = useRouter();
+  const { t } = useTranslation();
   const [refreshing, setRefreshing] = React.useState(false);
   const [userResponse, setUserResponse] = React.useState('');
   const [selectedPrompt, setSelectedPrompt] = React.useState<string | undefined>();
@@ -83,8 +85,8 @@ export default function Reflections() {
   return (
     <Screen>
       <ScreenHeader
-        title="Reflections"
-        subtitle="A quiet moment for yourself"
+        title={t('nav.reflections')}
+        subtitle={t('reflections.subtitle')}
         right={
           <IconButton
             icon={Sparkles}
@@ -115,14 +117,14 @@ export default function Reflections() {
 
             <View className="gap-2">
               <Text className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
-                Your entries
+                {t('reflections.entries')}
               </Text>
 
               {reflections.length === 0 ? (
                 <EmptyState
                   icon={Sparkles}
-                  title="No reflections yet"
-                  description="Write your first entry above — future you will thank you."
+                  title={t('reflections.emptyTitle')}
+                  description={t('reflections.emptyDescription')}
                 />
               ) : (
                 reflections.map(reflection => {
@@ -168,7 +170,7 @@ export default function Reflections() {
               handleSubmit={handleSubmit}
               isRecording={isRecording}
               setIsRecording={setIsRecording}
-              placeholder="How was your day?"
+              placeholder={t('reflections.placeholder')}
             />
           </View>
         </View>

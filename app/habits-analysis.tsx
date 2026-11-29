@@ -4,6 +4,7 @@ import { useRouter } from 'expo-router';
 import { ArrowLeft } from '@/lib/icons';
 import { useHabitStore } from './store/habitStore';
 import { Screen, ScreenHeader, SectionTitle } from '@/components/app/screen';
+import { useTranslation } from '@/utils/i18n';
 import { IconButton } from '@/components/app/icon-button';
 import { Text } from '@/components/ui/text';
 import { Button } from '@/components/ui/button';
@@ -21,6 +22,7 @@ type ViewMode = (typeof VIEW_MODES)[number]['key'];
 
 export default function HabitsAnalysis() {
   const router = useRouter();
+  const { t } = useTranslation();
   const [refreshing, setRefreshing] = React.useState(false);
   const [selectedHabits, setSelectedHabits] = React.useState<number[]>([]);
   const { habits, refreshHabits } = useHabitStore();
@@ -56,7 +58,7 @@ export default function HabitsAnalysis() {
   return (
     <Screen>
       <ScreenHeader
-        title="Analysis"
+        title={t('nav.analysis')}
         left={
           <IconButton icon={ArrowLeft} label="Back" onPress={() => router.push('/habits')} />
         }
