@@ -11,10 +11,10 @@ import { ThemeProvider } from 'expo-router/react-navigation';
 import '../global.css';
 import { db } from '../utils/database';
 import { Slot } from 'expo-router';
-import { useVoiceRecognition } from '@/hooks/useVoiceRecognition';
 import { useUserStore } from './store/userStore';
 import { useThemeStore } from './store/themeStore';
 import { NAV_THEME } from '../lib/theme';
+import { configureBackgroundFetch } from '../utils/backgroundTasks';
 import notifee from '@notifee/react-native';
 import { UpdateModal } from './components/ReleaseNotesModal';
 import { checkForAppUpdate, UpdateInfo } from '../utils/versionChecker';
@@ -90,7 +90,6 @@ const setupNotificationChannelsIfPermitted = async () => {
 };
 
 export default function RootLayout() {
-  const { checkPermissions } = useVoiceRecognition();
   const { initializeUser, isLoading } = useUserStore();
   const { initializeTheme, mode } = useThemeStore();
   const { colorScheme, setColorScheme } = useColorScheme();
@@ -107,34 +106,31 @@ export default function RootLayout() {
 
   useEffect(() => {
     initializeUser();
-    
-    // Initialize theme system
     const themeSubscription = initializeTheme();
-    
+
+    return () => {
+      themeSubscription?.remove();
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!loaded || isLoading) return;
+
+    SplashScreen.hideAsync();
+
     const initializeApp = async () => {
       try {
-        // check for audio permissions
-        await checkPermissions();
-        // setup notifications channels only if permission exists
         await setupNotificationChannelsIfPermitted();
-        // initialize the database
         await db.init();
-        // initialize reflection reminder service (runs in background)
+        await configureBackgroundFetch();
         ReflectionReminderService.init();
         console.log('✅ Database initialized & notifications setup');
       } catch (error) {
         console.error('❌ Error initializing:', error);
       }
     };
-    initializeApp();
-    if (loaded && !isLoading) {
-      SplashScreen.hideAsync();
-    }
 
-    // Cleanup theme subscription
-    return () => {
-      themeSubscription?.remove();
-    };
+    initializeApp();
   }, [loaded, isLoading]);
 
   if (!loaded || isLoading) {

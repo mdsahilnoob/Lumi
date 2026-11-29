@@ -87,6 +87,15 @@ describe('refreshUsageData', () => {
     expect(useUsageStore.getState().hasUsagePermission).toBe(false);
   });
 
+  it('keeps permission when the failure is unrelated', async () => {
+    useUsageStore.setState({ hasUsagePermission: true });
+    tools.getUsageStats.mockResolvedValue({ success: false, error: 'DB error' });
+
+    await useUsageStore.getState().refreshUsageData();
+
+    expect(useUsageStore.getState().hasUsagePermission).toBe(true);
+  });
+
   it('does not query the device when permission is already known to be denied', async () => {
     useUsageStore.setState({ hasUsagePermission: false });
 

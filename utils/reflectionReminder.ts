@@ -59,7 +59,7 @@ export class ReflectionReminderService {
       }
 
       // No reflection for today - check if we need to schedule a reminder
-      const now = DateTime.now().setZone('Asia/Kolkata');
+      const now = DateTime.now();
       const reminderTime = now.set(REFLECTION_REMINDER_TIME);
       
       // If it's already past 9 PM today, schedule for tomorrow
@@ -91,7 +91,7 @@ export class ReflectionReminderService {
         return false;
       }
 
-      const today = DateTime.now().setZone('Asia/Kolkata').toISODate();
+      const today = DateTime.now().toISODate();
       
       // Check if any reflection exists for today
       const todaysReflection = result.reflections.find(reflection => {
@@ -118,7 +118,8 @@ export class ReflectionReminderService {
       await scheduleNotification(
         '🌙 Reflect',
         'How was your day? Take a moment to reflect.',
-        scheduledTime
+        scheduledTime,
+        REFLECTION_REMINDER_ID
       );
 
       console.log('📝 ✅ Reflection reminder scheduled successfully');
@@ -132,17 +133,9 @@ export class ReflectionReminderService {
    */
   private static async cancelExistingReminder(): Promise<void> {
     try {
-      const scheduledNotifications = await notifee.getTriggerNotificationIds();
-      
-      // Cancel any notification that might be a reflection reminder
-      // Since we can't identify them perfectly, we'll use a simple approach
-      for (const notificationId of scheduledNotifications) {
-        try {
-          await notifee.cancelTriggerNotification(notificationId);
-        } catch (error) {
-          // Ignore individual cancellation errors
-        }
-      }
+      // Only the daily reflection notification belongs to this service.
+      // Cancelling every trigger would delete task and recurring reminders too.
+      await notifee.cancelTriggerNotification(REFLECTION_REMINDER_ID);
     } catch (error) {
       console.log('📝 Error cancelling existing reminders:', error);
     }
@@ -154,15 +147,14 @@ export class ReflectionReminderService {
   private static async hasScheduledReminderForTime(targetTime: DateTime): Promise<boolean> {
     try {
       const scheduledNotifications = await notifee.getTriggerNotifications();
-      const targetTimestamp = targetTime.toJSDate().getTime();
-      
-      // Check if any scheduled notification is close to our target time (within 1 hour)
-      const oneHour = 60 * 60 * 1000;
-      
+      const targetTimestamp = targetTime.toMillis();
+      const window = 5 * 60 * 1000;
+
       return scheduledNotifications.some(notification => {
-        if (notification.trigger?.type === 1) { // TimestampTrigger
+        if (notification.notification.id !== REFLECTION_REMINDER_ID) return false;
+        if (notification.trigger?.type === 1) {
           const notificationTime = (notification.trigger as any).timestamp;
-          return Math.abs(notificationTime - targetTimestamp) < oneHour;
+          return Math.abs(notificationTime - targetTimestamp) < window;
         }
         return false;
       });

@@ -50,6 +50,17 @@ export const checkForAppUpdate = async (): Promise<UpdateInfo | null> => {
     // Store the check time
     await AsyncStorage.setItem(UPDATE_CHECK_STORAGE_KEY, now.toString());
 
+    // A version the user explicitly skipped should not prompt again.
+    const dismissedVersion = await AsyncStorage.getItem(UPDATE_DISMISSED_STORAGE_KEY);
+    if (dismissedVersion === latestVersion) {
+      console.log('Update dismissed for this version');
+      return {
+        currentVersion,
+        latestVersion,
+        updateAvailable: false,
+      };
+    }
+
     // Compare versions
     const needsUpdate = await VersionCheck.needUpdate(versionCheckOptions);
 

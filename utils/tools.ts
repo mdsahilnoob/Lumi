@@ -12,6 +12,10 @@ import { useHabitStore } from '@/app/store/habitStore';
 // const API_BASE_URL = 'http://10.161.88.145:3001/api';
 const API_BASE_URL = 'https://lumi-server-iixq.onrender.com/api';
 
+/** Stable notification ids so one reminder can be cancelled without touching the others. */
+export const taskNotificationId = (id: number | string) => `task-${id}`;
+export const recurringNotificationId = (id: number | string) => `recurring-${id}`;
+
 const clientToolsSchema = [
   {
     type: 'function',
@@ -331,7 +335,7 @@ const clientTools = {
       const tasks = await db.getAllTasks();
       // Show ALL uncompleted tasks (regardless of date)
       // Only hide completed tasks from yesterday or before
-      const today = DateTime.now().setZone('Asia/Kolkata').startOf('day');
+      const today = DateTime.now().startOf('day');
 
       const filteredTasks = tasks.filter(task => {
         // Always show uncompleted tasks
@@ -348,7 +352,7 @@ const clientTools = {
         const taskDateStr = task.due_date || task.reminder_date;
         if (!taskDateStr) return false;
 
-        const taskDate = DateTime.fromISO(taskDateStr).setZone('Asia/Kolkata').startOf('day');
+        const taskDate = DateTime.fromISO(taskDateStr).startOf('day');
 
         // Show completed tasks only if they're from today or future
         return taskDate >= today;
@@ -366,26 +370,26 @@ const clientTools = {
     const reminders = tasks.filter(
       task =>
         task.reminder_date &&
-        DateTime.fromISO(task.reminder_date).setZone('Asia/Kolkata').diffNow().toMillis() > 0
+        DateTime.fromISO(task.reminder_date).diffNow().toMillis() > 0
     );
     return { success: true, reminders };
   },
   getAllRecurringReminders: async () => {
     try {
       const reminders = await db.getAllRecurringReminders();
-      const now = DateTime.now().setZone('Asia/Kolkata');
+      const now = DateTime.now();
 
       // Ensure next_occurrence is always in the future
       const updatedReminders = await Promise.all(
         reminders.map(async (reminder) => {
           try {
             if (!reminder.next_occurrence) return reminder;
-            let next = DateTime.fromISO(reminder.next_occurrence).setZone('Asia/Kolkata');
+            let next = DateTime.fromISO(reminder.next_occurrence);
             if (!next.isValid) return reminder;
 
             // Advance until in the future with a safety cap
             let safety = 0;
-            while (next <= now && safety < 24) {
+            while (next <= now && safety < 400) {
               if (reminder.rule_type === 'weekly') {
                 next = next.plus({ weeks: 1 });
               } else if (reminder.rule_type === 'monthly') {
@@ -399,7 +403,12 @@ const clientTools = {
             if (next.toISO() !== reminder.next_occurrence) {
               await db.updateRecurringReminder(reminder.id!, { next_occurrence: next.toISO() || reminder.next_occurrence });
               // Schedule next notification
-              await scheduleNotification(reminder.title, reminder.description || null, next);
+              await scheduleNotification(
+                reminder.title,
+                reminder.description || null,
+                next,
+                recurringNotificationId(reminder.id!)
+              );
               return { ...reminder, next_occurrence: next.toISO() || reminder.next_occurrence };
             }
             return reminder;
@@ -417,38 +426,49 @@ const clientTools = {
   },
   addTask: async (taskData: Omit<Task, 'id'>) => {
     try {
-      let notificationId = null;
+      let scheduledAt: DateTime | null = null;
+
       if (taskData.reminder_date) {
         // Check notification permission before scheduling
         const hasPermission = await requestNotificationPermissionIfNeeded();
         if (!hasPermission) {
-          return { 
-            success: false, 
-            error: 'Notification permission required for task reminders. Please enable notifications in your device settings.' 
+          return {
+            success: false,
+            error:
+              'Notification permission required for task reminders. Please enable notifications in your device settings.',
           };
         }
 
-        // if the reminder date is in the past, schedule a notification for 9pm today
-        if (
-          DateTime.fromISO(taskData.reminder_date).setZone('Asia/Kolkata').diffNow().toMillis() < 0
-        ) {
-          await scheduleNotification(
-            taskData.title,
-            taskData.description || null,
-            DateTime.now().setZone('Asia/Kolkata').set({ hour: 21, minute: 0, second: 0 })
-          );
-          taskData.reminder_date = DateTime.now().setZone('Asia/Kolkata').set({ hour: 21, minute: 0, second: 0 }).toISO();
-        } else {
-          const dt = DateTime.fromISO(taskData.reminder_date).setZone('Asia/Kolkata');
-          notificationId = await scheduleNotification(
-            taskData.title,
-            taskData.description || null,
-            dt
-          );
+        const now = DateTime.now();
+        let reminder = DateTime.fromISO(taskData.reminder_date);
+
+        if (!reminder.isValid) {
+          reminder = now.plus({ hours: 1 });
         }
+
+        // A reminder in the past would fire immediately. Move it to 9 PM
+        // (today if still ahead, otherwise tomorrow) and store that time.
+        if (reminder <= now) {
+          reminder = now.set({ hour: 21, minute: 0, second: 0, millisecond: 0 });
+          if (reminder <= now) {
+            reminder = reminder.plus({ days: 1 });
+          }
+          taskData.reminder_date = reminder.toISO();
+        }
+
+        scheduledAt = reminder;
       }
 
       const task = await db.addTask(taskData);
+
+      if (scheduledAt && task?.id) {
+        await scheduleNotification(
+          task.title,
+          task.description ?? null,
+          scheduledAt,
+          taskNotificationId(task.id)
+        );
+      }
       return { success: true, task };
     } catch (error) {
       console.error('Error adding task:', error);
@@ -468,16 +488,17 @@ const clientTools = {
         };
       }
       // Normalize next occurrence to future
-      let nextDt = DateTime.fromISO(reminderData.next_occurrence).setZone('Asia/Kolkata');
-      if (!nextDt.isValid || nextDt <= DateTime.now().setZone('Asia/Kolkata')) {
-        nextDt = DateTime.now().setZone('Asia/Kolkata').set({
+      let nextDt = DateTime.fromISO(reminderData.next_occurrence);
+      if (!nextDt.isValid || nextDt <= DateTime.now()) {
+        nextDt = DateTime.now().set({
           hour: reminderData.time_hour,
           minute: reminderData.time_minute,
           second: 0,
           millisecond: 0,
         });
-        if (nextDt <= DateTime.now().setZone('Asia/Kolkata')) {
-          // bump based on rule
+
+        let safety = 0;
+        while (nextDt <= DateTime.now() && safety < 400) {
           if (reminderData.rule_type === 'weekly') {
             nextDt = nextDt.plus({ weeks: 1 });
           } else if (reminderData.rule_type === 'monthly') {
@@ -485,6 +506,7 @@ const clientTools = {
           } else {
             nextDt = nextDt.plus({ days: Math.max(1, reminderData.interval || 1) });
           }
+          safety++;
         }
       }
 
@@ -495,7 +517,8 @@ const clientTools = {
       await scheduleNotification(
         created.title,
         created.description || null,
-        DateTime.fromISO(created.next_occurrence).setZone('Asia/Kolkata')
+        DateTime.fromISO(created.next_occurrence),
+        recurringNotificationId(created.id!)
       );
       return { success: true, reminder: created };
     } catch (error) {
@@ -506,18 +529,8 @@ const clientTools = {
 
   deleteTask: async ({ id }: { id: number }) => {
     try {
-      // Get the task to check if it has a notification
-      const tasks = await db.getAllTasks();
-      const task = tasks.find(t => t.id === id);
-
-      if (task?.reminder_date) {
-        // Cancel any scheduled notification
-        const notificationId = await notifee.getTriggerNotificationIds();
-        for (const nId of notificationId) {
-          await notifee.cancelTriggerNotification(nId);
-        }
-      }
-
+      // Cancel only this task's notification, then delete the row.
+      await notifee.cancelTriggerNotification(taskNotificationId(id));
       await db.deleteTask(id);
       return { success: true };
     } catch (error) {
@@ -534,38 +547,38 @@ const clientTools = {
 
       // Handle notification updates
       if (updates.reminder_date !== undefined) {
-        // Cancel existing notifications for this task
-        const notificationIds = await notifee.getTriggerNotificationIds();
-        for (const nId of notificationIds) {
-          await notifee.cancelTriggerNotification(nId);
-        }
+        // Cancel only this task's notification, not every pending reminder.
+        await notifee.cancelTriggerNotification(taskNotificationId(id));
 
-        // Schedule new notification if reminder_date is provided
         if (updates.reminder_date) {
-          await scheduleNotification(
-            updates.title || task?.title || '',
-            updates.description || task?.description || null,
-            DateTime.fromISO(updates.reminder_date).setZone('Asia/Kolkata')
-          );
+          const reminderTime = DateTime.fromISO(updates.reminder_date);
+          if (reminderTime.isValid) {
+            await scheduleNotification(
+              updates.title || task?.title || '',
+              updates.description ?? task?.description ?? null,
+              reminderTime,
+              taskNotificationId(id)
+            );
+          }
         }
       }
 
       // Cancel notifications when task is marked as completed
       if (updates.status === 'done' && task?.reminder_date) {
-        const notificationIds = await notifee.getTriggerNotificationIds();
-        for (const nId of notificationIds) {
-          await notifee.cancelTriggerNotification(nId);
-        }
-        console.log('📱 Cancelled notification for completed task:', task.title);
+        await notifee.cancelTriggerNotification(taskNotificationId(id));
       }
 
       // Re-schedule notification when task is marked as todo again (if it has a future reminder)
       if (updates.status === 'todo' && task?.reminder_date) {
-        const reminderTime = DateTime.fromISO(task.reminder_date).setZone('Asia/Kolkata');
+        const reminderTime = DateTime.fromISO(task.reminder_date);
         // Only re-schedule if the reminder is in the future
-        if (reminderTime > DateTime.now().setZone('Asia/Kolkata')) {
-          await scheduleNotification(task.title, task.description || null, reminderTime);
-          console.log('📱 Re-scheduled notification for uncompleted task:', task.title);
+        if (reminderTime > DateTime.now()) {
+          await scheduleNotification(
+            task.title,
+            task.description || null,
+            reminderTime,
+            taskNotificationId(id)
+          );
         }
       }
 
@@ -583,18 +596,20 @@ const clientTools = {
     ...updates
   }: { id: number } & Partial<Omit<RecurringReminder, 'id'>>) => {
     try {
-      // Cancel existing triggers (coarse but simple)
-      const notificationIds = await notifee.getTriggerNotificationIds();
-      for (const nId of notificationIds) {
-        await notifee.cancelTriggerNotification(nId);
-      }
+      // Cancel only this reminder's trigger.
+      await notifee.cancelTriggerNotification(recurringNotificationId(id));
       await db.updateRecurringReminder(id, updates);
       const all = await db.getAllRecurringReminders();
       const reminder = all.find(r => r.id === id);
       if (reminder && reminder.active !== false) {
-        const nextDt = DateTime.fromISO(reminder.next_occurrence).setZone('Asia/Kolkata');
-        if (nextDt > DateTime.now().setZone('Asia/Kolkata')) {
-          await scheduleNotification(reminder.title, reminder.description || null, nextDt);
+        const nextDt = DateTime.fromISO(reminder.next_occurrence);
+        if (nextDt > DateTime.now()) {
+          await scheduleNotification(
+            reminder.title,
+            reminder.description || null,
+            nextDt,
+            recurringNotificationId(id)
+          );
         }
       }
       return { success: true, reminder };
@@ -669,11 +684,14 @@ const clientTools = {
     tags?: string[];
   }) => {
     try {
-      await db.updateMemory(Number(id), {
-        title,
-        content,
-        tags,
-      });
+      const updates: { title?: string; content?: string; tags?: string[] } = {};
+      if (title !== undefined) updates.title = title;
+      if (content !== undefined) updates.content = content;
+      if (tags !== undefined) updates.tags = tags;
+
+      if (Object.keys(updates).length > 0) {
+        await db.updateMemory(Number(id), updates);
+      }
       return { success: true };
     } catch (error) {
       console.error('Error updating memory:', error);
@@ -835,10 +853,7 @@ const clientTools = {
   },
   deleteRecurringReminder: async ({ id }: { id: number }) => {
     try {
-      const notificationIds = await notifee.getTriggerNotificationIds();
-      for (const nId of notificationIds) {
-        await notifee.cancelTriggerNotification(nId);
-      }
+      await notifee.cancelTriggerNotification(recurringNotificationId(id));
       await db.deleteRecurringReminder(id);
       return { success: true };
     } catch (error) {
@@ -856,9 +871,8 @@ export const setupNotifications = async () => {
     // Request permissions using Notifee (works for both iOS and Android)
     const settings = await notifee.requestPermission();
 
-    if (settings.authorizationStatus) {
+    if (settings.authorizationStatus >= 1) {
       console.log('✅ Notification permissions granted');
-
       const channelId = await notifee.createChannel({
         id: 'reminder',
         name: 'Reminder Channel',
@@ -876,36 +890,32 @@ export const setupNotifications = async () => {
 export const scheduleNotification = async (
   title: string,
   body: string | null,
-  scheduledTime: DateTime
+  scheduledTime: DateTime,
+  notificationId?: string
 ): Promise<string> => {
   try {
-    const date = new Date();
-    date.setHours(scheduledTime.hour);
-    date.setMinutes(scheduledTime.minute);
-    date.setSeconds(scheduledTime.second);
-    date.setDate(scheduledTime.day);
-    date.setMonth(scheduledTime.month - 1);
-    date.setFullYear(scheduledTime.year);
-
-    // Create a time-based trigger
+    // Use the absolute instant directly. The previous implementation rebuilt a
+    // local Date field-by-field, which could roll over at month ends.
     const trigger: TimestampTrigger = {
       type: TriggerType.TIMESTAMP,
-      timestamp: date.getTime(),
+      timestamp: scheduledTime.toMillis(),
       alarmManager: {
         allowWhileIdle: true,
       },
     };
-    // Create the notification
-    const notificationId = await notifee.createTriggerNotification(
+
+    const id = notificationId ?? `one-off-${Date.now()}`;
+
+    const createdId = await notifee.createTriggerNotification(
       {
-        id: Date.now().toString(),
+        id,
         title,
         body: body || '',
         android: {
           channelId: 'reminder',
-          smallIcon: 'ic_launcher', // Use dedicated notification icon (create via Android Studio)
-          largeIcon: require('@/assets/images/icon.png'), // Uses the PNG icon from assets
-          color: '#007AFF', // Tint the small icon to match your app's theme
+          smallIcon: 'ic_launcher',
+          largeIcon: require('@/assets/images/icon.png'),
+          color: '#007AFF',
           pressAction: {
             id: 'default',
           },
@@ -914,9 +924,7 @@ export const scheduleNotification = async (
       trigger
     );
 
-    console.log('✅ Notification scheduled with ID:', notificationId);
-
-    return notificationId;
+    return createdId;
   } catch (error) {
     console.error('❌ Error scheduling notification:', error);
     throw error;
@@ -955,7 +963,7 @@ export const sendInstantNotification = async (title: string, body: string) => {
 export const checkNotificationPermission = async (): Promise<boolean> => {
   try {
     const settings = await notifee.getNotificationSettings();
-    return settings.authorizationStatus === 1; // 1 = AUTHORIZED
+    return settings.authorizationStatus >= 1; // 1 = AUTHORIZED, 2 = PROVISIONAL
   } catch (error) {
     console.error('Error checking notification permission:', error);
     return false;
@@ -972,7 +980,7 @@ export const requestNotificationPermissionIfNeeded = async (): Promise<boolean> 
 
     // Request permission
     const settings = await notifee.requestPermission();
-    const granted = settings.authorizationStatus === 1; // 1 = AUTHORIZED
+    const granted = settings.authorizationStatus >= 1; // 1 = AUTHORIZED, 2 = PROVISIONAL
     
     if (granted) {
       // Setup channels if permission was just granted
@@ -1000,7 +1008,7 @@ export const computeNextOccurrence = (
     minute: data.time_minute,
     second: 0,
     millisecond: 0,
-  }).setZone('Asia/Kolkata');
+  });
 
   if (data.rule_type === 'every_n_days') {
     const interval = Math.max(1, data.interval || 1);

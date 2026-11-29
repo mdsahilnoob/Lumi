@@ -34,7 +34,7 @@ export const SYSTEM_MESSAGE = {
               - \`display_message\` JSON output (for results, confirmations, errors)
   
             Use the current time as context:
-            **${DateTime.now().setZone('Asia/Kolkata')}**
+            **${DateTime.now()}**
   
             ---
   

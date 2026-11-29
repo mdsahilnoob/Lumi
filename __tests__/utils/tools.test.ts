@@ -233,8 +233,7 @@ describe('task tools', () => {
 
     await clientTools.updateTask({ id: 1, status: 'done' });
 
-    expect(notifeeMock.cancelTriggerNotification).toHaveBeenCalledWith('a');
-    expect(notifeeMock.cancelTriggerNotification).toHaveBeenCalledWith('b');
+    expect(notifeeMock.cancelTriggerNotification).toHaveBeenCalledWith('task-1');
     expect(db.updateTask).toHaveBeenCalledWith(1, { status: 'done' });
   });
 
@@ -259,7 +258,7 @@ describe('task tools', () => {
       reminder_date: '2026-03-06T10:00:00.000+05:30',
     });
 
-    expect(notifeeMock.cancelTriggerNotification).toHaveBeenCalledWith('old');
+    expect(notifeeMock.cancelTriggerNotification).toHaveBeenCalledWith('task-1');
     expect(notifeeMock.createTriggerNotification).toHaveBeenCalledTimes(1);
   });
 
@@ -272,15 +271,16 @@ describe('task tools', () => {
     const result = await clientTools.deleteTask({ id: 7 });
 
     expect(result.success).toBe(true);
-    expect(notifeeMock.cancelTriggerNotification).toHaveBeenCalledWith('x');
+    expect(notifeeMock.cancelTriggerNotification).toHaveBeenCalledWith('task-7');
     expect(db.deleteTask).toHaveBeenCalledWith(7);
   });
 
-  it('does not touch notifications when deleting a task without a reminder', async () => {
+  it('cancels only its own notification when deleting a task without a reminder', async () => {
     db.getAllTasks.mockResolvedValue([task({ id: 7 })]);
 
     await clientTools.deleteTask({ id: 7 });
 
+    expect(notifeeMock.cancelTriggerNotification).toHaveBeenCalledWith('task-7');
     expect(notifeeMock.getTriggerNotificationIds).not.toHaveBeenCalled();
   });
 
@@ -431,7 +431,7 @@ describe('recurring reminder tools', () => {
 
     const result = await clientTools.updateRecurringReminder({ id: 1, title: 'Renamed' });
 
-    expect(notifeeMock.cancelTriggerNotification).toHaveBeenCalledWith('old');
+    expect(notifeeMock.cancelTriggerNotification).toHaveBeenCalledWith('recurring-1');
     expect(notifeeMock.createTriggerNotification).toHaveBeenCalledTimes(1);
     expect(result.success).toBe(true);
   });
@@ -441,7 +441,7 @@ describe('recurring reminder tools', () => {
 
     const result = await clientTools.deleteRecurringReminder({ id: 1 });
 
-    expect(notifeeMock.cancelTriggerNotification).toHaveBeenCalledWith('a');
+    expect(notifeeMock.cancelTriggerNotification).toHaveBeenCalledWith('recurring-1');
     expect(db.deleteRecurringReminder).toHaveBeenCalledWith(1);
     expect(result.success).toBe(true);
   });

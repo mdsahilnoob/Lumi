@@ -1,4 +1,4 @@
-import { fireEvent, render } from '@testing-library/react-native';
+import { fireEvent, render, waitFor } from '@testing-library/react-native';
 import { ExpoSpeechRecognitionModule } from 'expo-speech-recognition';
 import InputContainer from '@/app/components/inputContainer';
 
@@ -55,7 +55,7 @@ describe('InputContainer', () => {
     await fireEvent.press(getByTestId('input-action'));
 
     expect(p.setIsRecording).toHaveBeenCalledWith(true);
-    expect(speech.start).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(speech.start).toHaveBeenCalledTimes(1));
   });
 
   it('shows "Listening..." while recording', async () => {

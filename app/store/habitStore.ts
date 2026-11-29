@@ -87,6 +87,11 @@ export const useHabitStore = create<HabitState>((set, get) => ({
             : h
         ),
       }));
+
+      // If the habit wasn't in the local list yet (e.g. deep link), pull it in.
+      if (!get().habits.some(h => h.id === Number(id))) {
+        await get().refreshHabits();
+      }
     }
   },
 

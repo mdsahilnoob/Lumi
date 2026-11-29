@@ -59,6 +59,45 @@ export interface RecurringReminder {
   created_at: string;
 }
 
+const TASK_UPDATE_FIELDS = [
+  'title',
+  'description',
+  'due_date',
+  'reminder_date',
+  'status',
+  'completed_at',
+] as const;
+const MEMORY_UPDATE_FIELDS = ['title', 'content', 'date', 'tags'] as const;
+const HABIT_UPDATE_FIELDS = ['title', 'completions', 'color', 'archived', 'position'] as const;
+const REFLECTION_UPDATE_FIELDS = ['date', 'content'] as const;
+const RECURRING_UPDATE_FIELDS = [
+  'title',
+  'description',
+  'rule_type',
+  'interval',
+  'day_of_week',
+  'day_of_month',
+  'time_hour',
+  'time_minute',
+  'next_occurrence',
+  'active',
+] as const;
+
+/**
+ * Column names are interpolated into SQL, so only allow known columns and drop
+ * undefined values (which would otherwise overwrite NOT NULL columns).
+ */
+function sanitizeUpdates(updates: Record<string, unknown>, allowed: readonly string[]) {
+  const invalid = Object.keys(updates).filter(key => !allowed.includes(key));
+  if (invalid.length > 0) {
+    throw new Error(`Invalid update column(s): ${invalid.join(', ')}`);
+  }
+
+  return Object.fromEntries(
+    Object.entries(updates).filter(([, value]) => value !== undefined)
+  ) as Record<string, unknown>;
+}
+
 class DatabaseManager {
   private database: SQLite.SQLiteDatabase | null = null;
   private static instance: DatabaseManager;
@@ -102,6 +141,8 @@ class DatabaseManager {
         console.log('Database initialized successfully');
       } catch (error) {
         console.error('Error initializing database:', error);
+        // Allow a retry instead of leaving a half-initialized handle around.
+        this.database = null;
         throw error;
       } finally {
         this.isInitializing = false;
@@ -230,7 +271,7 @@ class DatabaseManager {
 
     try {
       const [results] = await this.database.executeSql(
-        'SELECT * FROM tasks ORDER BY COALESCE(due_date, reminder_date, datetime("now")) ASC;'
+        'SELECT * FROM tasks ORDER BY COALESCE(due_date, reminder_date, datetime(\'now\')) ASC;'
       );
       const tasks: Task[] = [];
       for (let i = 0; i < results.rows.length; i++) {
@@ -286,10 +327,16 @@ class DatabaseManager {
       updates.completed_at = null;
     }
 
-    const updateFields = Object.keys(updates)
+    const safeUpdates = sanitizeUpdates(
+      updates as Record<string, unknown>,
+      TASK_UPDATE_FIELDS
+    );
+    const updateFields = Object.keys(safeUpdates)
       .map(key => `${key} = ?`)
       .join(', ');
-    const values = Object.values(updates);
+    const values = Object.values(safeUpdates);
+
+    if (updateFields.length === 0) return;
 
     try {
       await this.database.executeSql(`UPDATE tasks SET ${updateFields} WHERE id = ?;`, [
@@ -396,20 +443,21 @@ class DatabaseManager {
     await this.waitForInit();
     if (!this.database) throw new Error('Database not initialized');
 
-    const updateFields = Object.keys(updates)
-      .map(key => {
-        if (key === 'tags') {
-          return `${key} = ?`;
-        }
-        return `${key} = ?`;
-      })
+    const safeUpdates = sanitizeUpdates(
+      updates as Record<string, unknown>,
+      MEMORY_UPDATE_FIELDS
+    );
+    const updateFields = Object.keys(safeUpdates)
+      .map(key => `${key} = ?`)
       .join(', ');
-    const values = Object.entries(updates).map(([key, value]) => {
+    const values = Object.entries(safeUpdates).map(([key, value]) => {
       if (key === 'tags') {
         return JSON.stringify(value);
       }
       return value;
     });
+
+    if (updateFields.length === 0) return;
 
     try {
       await this.database.executeSql(`UPDATE memories SET ${updateFields} WHERE id = ?;`, [
@@ -528,15 +576,14 @@ class DatabaseManager {
     await this.waitForInit();
     if (!this.database) throw new Error('Database not initialized');
 
-    const updateFields = Object.keys(updates)
-      .map(key => {
-        if (key === 'completions' || key === 'archived') {
-          return `${key} = ?`;
-        }
-        return `${key} = ?`;
-      })
+    const safeUpdates = sanitizeUpdates(
+      updates as Record<string, unknown>,
+      HABIT_UPDATE_FIELDS
+    );
+    const updateFields = Object.keys(safeUpdates)
+      .map(key => `${key} = ?`)
       .join(', ');
-    const values = Object.entries(updates).map(([key, value]) => {
+    const values = Object.entries(safeUpdates).map(([key, value]) => {
       if (key === 'completions') {
         return JSON.stringify(value);
       }
@@ -545,6 +592,8 @@ class DatabaseManager {
       }
       return value;
     });
+
+    if (updateFields.length === 0) return;
 
     try {
       await this.database.executeSql(`UPDATE habits SET ${updateFields} WHERE id = ?;`, [
@@ -616,10 +665,16 @@ class DatabaseManager {
     await this.waitForInit();
     if (!this.database) throw new Error('Database not initialized');
 
-    const updateFields = Object.keys(updates)
+    const safeUpdates = sanitizeUpdates(
+      updates as Record<string, unknown>,
+      REFLECTION_UPDATE_FIELDS
+    );
+    const updateFields = Object.keys(safeUpdates)
       .map(key => `${key} = ?`)
       .join(', ');
-    const values = Object.values(updates);
+    const values = Object.values(safeUpdates);
+
+    if (updateFields.length === 0) return;
 
     try {
       await this.database.executeSql(
@@ -702,13 +757,19 @@ class DatabaseManager {
     await this.waitForInit();
     if (!this.database) throw new Error('Database not initialized');
 
-    const updateFields = Object.keys(updates)
+    const safeUpdates = sanitizeUpdates(
+      updates as Record<string, unknown>,
+      RECURRING_UPDATE_FIELDS
+    );
+    const updateFields = Object.keys(safeUpdates)
       .map(key => `${key} = ?`)
       .join(', ');
-    const values = Object.values(updates).map(v => {
+    const values = Object.values(safeUpdates).map(v => {
       if (typeof v === 'boolean') return v ? 1 : 0;
       return v;
     });
+
+    if (updateFields.length === 0) return;
 
     try {
       await this.database.executeSql(`UPDATE recurring_reminders SET ${updateFields} WHERE id = ?;`, [

@@ -138,9 +138,7 @@ describe('parseRecurringInput', () => {
     expect(result!.time_minute).toBe(0);
   });
 
-  // KNOWN DEFECT: taskParser.ts:108 uses `lux.hour || hour`, so midnight (0)
-  // falls back to 9. Remove `.failing` when the parser is fixed.
-  test.failing('supports midnight (12 AM) as a reminder time', () => {
+  it('supports midnight (12 AM) as a reminder time', () => {
     const result = parseRecurringInput('Meditate every day at 12am');
 
     expect(result).not.toBeNull();

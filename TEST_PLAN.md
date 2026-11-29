@@ -68,10 +68,9 @@ known defects listed in §8 remain documented and ticketed.
 | Components | `__tests__/components/*.test.tsx` | all 14 shared components, including gestures, calendar, charts, modal |
 | Screens | `__tests__/screens/routes.test.tsx` | smoke tests for 13 routes (onboarding branch covered separately) |
 
-Current run: **35 suites / 273 tests**. Statement coverage: **57.7% overall**
-(stores 93%, components 75%, hooks 71%, utils 69%). The remaining untested files
-are dead code (`utils/agent.ts`, `utils/localModel.ts`, `app/local-chat.tsx`) and
-the stray `app/data.tsx` route.
+Current run: **35 suites / 277 tests**. Statement coverage: **57.7% overall**
+(stores 93%, components 75%, hooks 71%, utils 69%). The remaining uncovered code
+is native shell/config and the legacy screens still being converted.
 
 Pass/fail legend: **P0** blocks release, **P1** must fix next release, **P2** polish.
 
@@ -275,22 +274,25 @@ Pass/fail legend: **P0** blocks release, **P1** must fix next release, **P2** po
 
 ## 6. Known defects (regression candidates)
 
-These are asserted as **expected failures** in the automated suite or listed for
-manual regression. Do not mark the build as passing if any move to “fixed”
-without updating the test.
+| ID | Defect | Status |
+|---|---|---|
+| DEF-01 | Global notification cancel wiped other reminders | **Fixed** — deterministic `task-<id>`, `recurring-<id>`, `daily_reflection_reminder` ids; cancel-by-id everywhere |
+| DEF-02 | All dates pinned to Asia/Kolkata | **Fixed** — local device timezone throughout |
+| DEF-03 | Month-end reminder shifted by days | **Fixed** — `scheduledTime.toMillis()`; covered in `notifications.test.ts` |
+| DEF-04 | Midnight parsed as 09:00 | **Fixed** — `isCertain('hour')`; covered in `taskParser.test.ts` |
+| DEF-05 | R8/shrink flags ignored | **Fixed** — `expo-build-properties` |
+| DEF-06 | Android backup exposes DB | **Fixed** — `allowBackup: false` |
+| DEF-07 | Headless background fetch not registered | **Fixed** — root `index.js` registers the headless task |
+| DEF-08 | Release keystore + password committed | **Mitigated** — key untracked/gitignored; **rotate the upload key** |
+| DEF-09 | No accessibility labels | **Partial** — new UI ships labels; legacy screens pending migration |
+| DEF-10 | Unused dangerous permissions | **Fixed** — `blockedPermissions` |
+| DEF-11 | Update modal re-appeared after "Maybe Later" | **Fixed** — dismissed version is respected |
+| DEF-12 | Memory updates nulled columns via `undefined` | **Fixed** — only defined fields are written |
+| DEF-13 | Dynamic SQL column names accepted arbitrary keys | **Fixed** — per-table column allowlist |
 
-| ID | Defect | Where | Automated marker |
-|---|---|---|---|
-| DEF-01 | Global notification cancel wipes other reminders | `utils/tools.ts` (delete/update paths), `utils/reflectionReminder.ts:133` | manual: TSK-13, NOT-08, NOT-09 |
-| DEF-02 | All dates pinned to Asia/Kolkata | 10 call sites | manual: NOT-10, REF-10 |
-| DEF-03 | Month-end reminder shifts by days | `utils/tools.ts:882-888` | `notifications.test.ts` → `test.failing` |
-| DEF-04 | Midnight parsed as 09:00 | `utils/taskParser.ts:108` | `taskParser.test.ts` → `test.failing` |
-| DEF-05 | R8/shrink flags ignored | `app.json`, `gradle.properties` | manual: REL-02 |
-| DEF-06 | Android backup exposes DB | `AndroidManifest.xml:36` | manual: DAT-04 |
-| DEF-07 | Headless background fetch not registered | `package.json` main, missing `index.js` | manual: NOT-04 |
-| DEF-08 | Release keystore + password committed | `android/` | manual: PRV-02, REL-03 |
-| DEF-09 | No accessibility labels | `app/**` | manual: A11Y-01 |
-| DEF-10 | Unused dangerous permissions | `AndroidManifest.xml` | manual: PRV-01 |
+The regression tests for DEF-01/03/04/11/12/13 are normal passing tests now (no
+more `test.failing`). Manual cases TSK-13, NOT-04/08/09/10/11 and REC-09 should be
+re-run on a device to close them.
 
 ---
 

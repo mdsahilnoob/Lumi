@@ -12,16 +12,14 @@ export const formatDate = (dateString: string) => {
   if (date.toDateString() === today.toDateString()) {
     return `Today at ${date.toLocaleTimeString('en-US', {
       hour: 'numeric',
-      minute: '2-digit',
-      timeZone: 'Asia/Kolkata',
+      minute: '2-digit'
     })}`;
   }
   // Check if it's tomorrow
   else if (date.toDateString() === tomorrow.toDateString()) {
     return `Tomorrow at ${date.toLocaleTimeString('en-US', {
       hour: 'numeric',
-      minute: '2-digit',
-      timeZone: 'Asia/Kolkata',
+      minute: '2-digit'
     })}`;
   }
   // Otherwise show full date
@@ -30,8 +28,7 @@ export const formatDate = (dateString: string) => {
       month: 'short',
       day: 'numeric',
       hour: 'numeric',
-      minute: '2-digit',
-      timeZone: 'Asia/Kolkata',
+      minute: '2-digit'
     });
   }
 };

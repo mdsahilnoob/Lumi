@@ -102,8 +102,7 @@ describe('useTaskStore.updateTask', () => {
     await useTaskStore.getState().updateTask(1, { title: 'Nope' });
 
     expect(useTaskStore.getState().tasks).toEqual([first]);
-    // Known gap: errors are not surfaced by updateTask.
-    expect(useTaskStore.getState().error).toBeNull();
+    expect(useTaskStore.getState().error).toBe('DB write failed');
   });
 });
 
@@ -131,6 +130,7 @@ describe('useTaskStore.deleteTask', () => {
     await useTaskStore.getState().deleteTask(1);
 
     expect(useTaskStore.getState().tasks).toEqual([first]);
+    expect(useTaskStore.getState().error).toBe('DB error');
   });
 });
 

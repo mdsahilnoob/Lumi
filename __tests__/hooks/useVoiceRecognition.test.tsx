@@ -16,7 +16,7 @@ jest.mock('expo-speech-recognition', () => {
   };
 });
 
-import { act, renderHook, waitFor } from '@testing-library/react-native';
+import { act, renderHook } from '@testing-library/react-native';
 import { useVoiceRecognition } from '@/hooks/useVoiceRecognition';
 import { ExpoSpeechRecognitionModule } from 'expo-speech-recognition';
 
@@ -38,21 +38,24 @@ beforeEach(() => {
 });
 
 describe('useVoiceRecognition', () => {
-  it('requests permission and availability on mount', async () => {
+  it('does not request microphone permission on mount', async () => {
     const { result } = await renderHook(() => useVoiceRecognition());
 
-    await waitFor(() => expect(result.current.state.hasPermission).toBe(true));
-
-    expect(speech.requestPermissionsAsync).toHaveBeenCalledTimes(1);
-    expect(result.current.state.isAvailable).toBe(true);
+    expect(speech.requestPermissionsAsync).not.toHaveBeenCalled();
+    expect(result.current.state.hasPermission).toBe(false);
   });
 
-  it('reports a denied permission', async () => {
+  it('reports a denied permission when asked', async () => {
     speech.requestPermissionsAsync.mockResolvedValueOnce({ granted: false });
 
     const { result } = await renderHook(() => useVoiceRecognition());
 
-    await waitFor(() => expect(result.current.state.hasPermission).toBe(false));
+    await act(async () => {
+      const granted = await result.current.checkPermissions();
+      expect(granted).toBe(false);
+    });
+
+    expect(result.current.state.hasPermission).toBe(false);
     expect(result.current.state.isAvailable).toBe(true);
   });
 
@@ -61,18 +64,23 @@ describe('useVoiceRecognition', () => {
 
     const { result } = await renderHook(() => useVoiceRecognition());
 
-    await waitFor(() => expect(result.current.state.isAvailable).toBe(false));
+    await act(async () => {
+      const granted = await result.current.checkPermissions();
+      expect(granted).toBe(false);
+    });
+
+    expect(result.current.state.isAvailable).toBe(false);
     expect(result.current.state.hasPermission).toBe(true);
   });
 
   it('starts listening with English and sets isRecording', async () => {
     const { result } = await renderHook(() => useVoiceRecognition());
-    await waitFor(() => expect(result.current.state.hasPermission).toBe(true));
 
     await act(async () => {
       await result.current.startRecognizing();
     });
 
+    expect(speech.requestPermissionsAsync).toHaveBeenCalled();
     expect(speech.start).toHaveBeenCalledWith(
       expect.objectContaining({ lang: 'en-US', continuous: true })
     );
@@ -126,9 +134,9 @@ describe('useVoiceRecognition', () => {
 
   it('resets the result state but keeps permissions', async () => {
     const { result } = await renderHook(() => useVoiceRecognition());
-    await waitFor(() => expect(result.current.state.hasPermission).toBe(true));
 
     await act(async () => {
+      await result.current.checkPermissions();
       handlers().result({ results: [{ transcript: 'temp' }], isFinal: true });
       result.current.resetState();
     });

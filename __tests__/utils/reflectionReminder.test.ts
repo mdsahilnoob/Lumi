@@ -123,14 +123,19 @@ describe('ReflectionReminderService', () => {
 
     await runService();
 
-    expect(notifeeMock.cancelTriggerNotification).toHaveBeenCalledWith('reminder-a');
+    expect(notifeeMock.cancelTriggerNotification).toHaveBeenCalledWith(
+      'daily_reflection_reminder'
+    );
   });
 
   it('does not duplicate a reminder that is already scheduled nearby', async () => {
     setNow('2026-03-04T10:00:00');
     const tonight = DateTime.fromISO('2026-03-04T21:00:00', { zone: IST });
     notifeeMock.getTriggerNotifications.mockResolvedValue([
-      { trigger: { type: 1, timestamp: tonight.toMillis() } },
+      {
+        notification: { id: 'daily_reflection_reminder' },
+        trigger: { type: 1, timestamp: tonight.toMillis() },
+      },
     ]);
 
     await runService();
@@ -142,7 +147,10 @@ describe('ReflectionReminderService', () => {
     setNow('2026-03-04T10:00:00');
     const noon = DateTime.fromISO('2026-03-04T12:00:00', { zone: IST });
     notifeeMock.getTriggerNotifications.mockResolvedValue([
-      { trigger: { type: 1, timestamp: noon.toMillis() } },
+      {
+        notification: { id: 'task-42' },
+        trigger: { type: 1, timestamp: noon.toMillis() },
+      },
     ]);
 
     await runService();
@@ -150,9 +158,7 @@ describe('ReflectionReminderService', () => {
     expect(schedule).toHaveBeenCalledTimes(1);
   });
 
-  // KNOWN DEFECT: cancelExistingReminder() cancels every trigger notification,
-  // not just the reflection one. TSK-13 / NOT-09 fail until IDs are scoped.
-  test.failing('does not cancel unrelated task reminders', async () => {
+  it('does not cancel unrelated task reminders', async () => {
     setNow('2026-03-04T10:00:00');
     getAllReflections.mockResolvedValue({
       success: true,
@@ -162,6 +168,9 @@ describe('ReflectionReminderService', () => {
 
     await runService();
 
+    expect(notifeeMock.cancelTriggerNotification).toHaveBeenCalledWith(
+      'daily_reflection_reminder'
+    );
     expect(notifeeMock.cancelTriggerNotification).not.toHaveBeenCalledWith('task-42');
   });
 });

@@ -48,6 +48,16 @@ describe('checkForAppUpdate', () => {
     );
   });
 
+  it('does not prompt for a version the user dismissed', async () => {
+    await AsyncStorage.setItem('update_dismissed_version', '1.11.0');
+
+    const result = await checkForAppUpdate();
+
+    expect(result).toEqual(
+      expect.objectContaining({ updateAvailable: false, latestVersion: '1.11.0' })
+    );
+  });
+
   it('checks at most once per 24 hours', async () => {
     await checkForAppUpdate();
     versionCheck.getLatestVersion.mockClear();

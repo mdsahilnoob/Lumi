@@ -13,7 +13,7 @@ export interface ParsedTaskData {
 export type ParsedRecurringData = Omit<RecurringReminder, 'id' | 'created_at'>;
 
 export function parseTaskInput(userInput: string): ParsedTaskData {
-  const now = DateTime.now().setZone('Asia/Kolkata');
+  const now = DateTime.now();
   
   // Use chrono to parse natural language dates/times
   const parseResults = chrono.parse(userInput, now.toJSDate(), {
@@ -45,7 +45,7 @@ export function parseTaskInput(userInput: string): ParsedTaskData {
 
     // Get the parsed date
     const parsedDate = result.start.date();
-    const luxonDate = DateTime.fromJSDate(parsedDate).setZone('Asia/Kolkata');
+    const luxonDate = DateTime.fromJSDate(parsedDate);
     
     const isoDate = luxonDate.toISO();
     if (isoDate) {
@@ -90,7 +90,7 @@ export function parseTaskInput(userInput: string): ParsedTaskData {
  * Returns null if no recurrence detected.
  */
 export function parseRecurringInput(userInput: string): ParsedRecurringData | null {
-  const now = DateTime.now().setZone('Asia/Kolkata');
+  const now = DateTime.now();
   const lower = userInput.toLowerCase();
   if (!lower.includes('every')) return null;
 
@@ -103,10 +103,15 @@ export function parseRecurringInput(userInput: string): ParsedRecurringData | nu
 
   if (timeResult) {
     const parsedDate = timeResult.start.date();
-    const lux = DateTime.fromJSDate(parsedDate).setZone('Asia/Kolkata');
-    // Prefer keeping the time if present
-    hour = lux.hour || hour;
-    minute = lux.minute || minute;
+    const lux = DateTime.fromJSDate(parsedDate);
+    // Prefer keeping the time if present. isCertain distinguishes a real
+    // 00:00 from the default hour on a date-only phrase.
+    if (timeResult.start.isCertain('hour')) {
+      hour = lux.hour;
+    }
+    if (timeResult.start.isCertain('minute')) {
+      minute = lux.minute;
+    }
     anchorDate = lux;
 
     // Remove parsed time phrase from title
@@ -116,7 +121,11 @@ export function parseRecurringInput(userInput: string): ParsedRecurringData | nu
   }
 
   // Remove joining words like "every", "on", "at" from edges
-  title = title.replace(/\b(every|on|at)\b/gi, ' ').replace(/\s+/g, ' ').trim();
+  title = title
+    .replace(/^(every|on|at)\b/i, '')
+    .replace(/\b(every|on|at)$/i, '')
+    .replace(/\s+/g, ' ')
+    .trim();
 
   // Detect "every day", "every night", "everyday", "everynight"
   const isDailyPattern = /\bevery\s*(day|night)\b|\beveryday\b|\beverynight\b/i.test(lower);
@@ -180,7 +189,7 @@ export function parseRecurringInput(userInput: string): ParsedRecurringData | nu
       dayOfWeek = now.weekday;
     }
     // Default weekly time: 9am if not provided
-    const start = (anchorDate || now).set({ hour: hour || 9, minute: minute || 0, second: 0, millisecond: 0 });
+    const start = (anchorDate || now).set({ hour, minute, second: 0, millisecond: 0 });
     // Compute next occurrence on/after now at specified weekday/time
     let next = start;
     // Move to target weekday
@@ -205,7 +214,7 @@ export function parseRecurringInput(userInput: string): ParsedRecurringData | nu
   const isMonthly = /\bevery\s+month\b/.test(lower);
   if (isMonthly) {
     const dom = monthDayMatch ? Math.min(28, Math.max(1, parseInt(monthDayMatch[2], 10))) : now.day;
-    const start = (anchorDate || now).set({ hour: hour || 9, minute: minute || 0, second: 0, millisecond: 0 });
+    const start = (anchorDate || now).set({ hour, minute, second: 0, millisecond: 0 });
     let next = start;
     // If today has already passed this month's time/day, go to next month
     if (now.day > dom || (now.day === dom && start <= now)) {

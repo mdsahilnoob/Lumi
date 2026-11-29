@@ -124,7 +124,7 @@ describe('tasks', () => {
     const tasks = await db.getAllTasks();
 
     expect(executeSql.mock.calls[0][0]).toContain(
-      'ORDER BY COALESCE(due_date, reminder_date, datetime("now")) ASC'
+      "ORDER BY COALESCE(due_date, reminder_date, datetime('now')) ASC"
     );
     expect(tasks).toHaveLength(1);
   });
@@ -191,6 +191,19 @@ describe('memories', () => {
 
     expect(executeSql.mock.calls[0][0]).toBe('UPDATE memories SET tags = ? WHERE id = ?;');
     expect(executeSql.mock.calls[0][1]).toEqual(['["later"]', 1]);
+  });
+
+  it('rejects unknown update columns instead of interpolating them into SQL', async () => {
+    await expect(db.updateTask(1, { evil: 'x' } as any)).rejects.toThrow(
+      /Invalid update column/
+    );
+  });
+
+  it('drops undefined fields instead of nulling columns', async () => {
+    await db.updateMemory(1, { title: undefined, content: 'kept' });
+
+    expect(executeSql.mock.calls[0][0]).toBe('UPDATE memories SET content = ? WHERE id = ?;');
+    expect(executeSql.mock.calls[0][1]).toEqual(['kept', 1]);
   });
 });
 

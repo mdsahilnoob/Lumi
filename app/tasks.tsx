@@ -494,7 +494,7 @@ export default function Tasks() {
 
   // Clear skip state for recurring reminders whose next occurrence has arrived
   React.useEffect(() => {
-    const today = DateTime.now().setZone('Asia/Kolkata').startOf('day');
+    const today = DateTime.now().startOf('day');
     const updatedSkipState = { ...recurringSkipState };
     let hasChanges = false;
 
@@ -505,7 +505,7 @@ export default function Tasks() {
       
       if (reminder && updatedSkipState[id]?.checked) {
         const nextOccurrence = DateTime.fromISO(reminder.next_occurrence)
-          .setZone('Asia/Kolkata')
+          
           .startOf('day');
         
         // If the next occurrence is today or in the past, clear the skip state
@@ -526,14 +526,14 @@ export default function Tasks() {
   React.useEffect(() => {
     if (shouldRegroup) {
       const grouped: { [key: string]: typeof tasks } = {};
-      const today = DateTime.now().setZone('Asia/Kolkata').startOf('day');
+      const today = DateTime.now().startOf('day');
 
       tasks.forEach(task => {
         const taskDateStr = task.due_date || task.reminder_date;
         let groupKey = 'No Date';
 
         if (taskDateStr) {
-          const taskDate = DateTime.fromISO(taskDateStr).setZone('Asia/Kolkata').startOf('day');
+          const taskDate = DateTime.fromISO(taskDateStr).startOf('day');
           const diffDays = Math.floor(taskDate.diff(today, 'days').days);
 
           if (diffDays < 0) {
@@ -1049,7 +1049,7 @@ export default function Tasks() {
                 }>
                 {(() => {
                   // Use the grouped tasks from state
-                  const today = DateTime.now().setZone('Asia/Kolkata').startOf('day');
+                  const today = DateTime.now().startOf('day');
 
                   // Create a map of section keys to their actual dates for proper sorting
                   const sectionDates: { [key: string]: DateTime | null } = {};
@@ -1070,7 +1070,7 @@ export default function Tasks() {
                         const taskDateStr = firstTask.due_date || firstTask.reminder_date;
                         if (taskDateStr) {
                           sectionDates[sectionKey] = DateTime.fromISO(taskDateStr)
-                            .setZone('Asia/Kolkata')
+                            
                             .startOf('day');
                         } else {
                           sectionDates[sectionKey] = null;

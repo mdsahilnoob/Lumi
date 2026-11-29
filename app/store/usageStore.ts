@@ -73,8 +73,11 @@ export const useUsageStore = create<UsageStore>((set, get) => ({
 
       set({ usageData: usageArray, hasUsagePermission: true });
     } else {
-      // If getUsageStats failed, it might be due to permission
-      set({ hasUsagePermission: false });
+      // A failed query does not necessarily mean the permission was revoked.
+      // Only flip the flag when the tool explicitly reports a permission error.
+      if (result.error?.toLowerCase().includes('permission')) {
+        set({ hasUsagePermission: false });
+      }
     }
   },
 })); 

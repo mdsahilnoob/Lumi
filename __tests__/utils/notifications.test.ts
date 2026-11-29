@@ -24,7 +24,6 @@ import {
 const IST = 'Asia/Kolkata';
 const isIstRuntime = new Date().getTimezoneOffset() === -330;
 const itIst = isIstRuntime ? it : it.skip;
-const failingIst = isIstRuntime ? test.failing : test.skip;
 
 const notifeeMock = notifee as unknown as {
   createTriggerNotification: jest.Mock;
@@ -158,20 +157,19 @@ describe('scheduleNotification', () => {
     });
   });
 
-  itIst('uses a timestamp-based notification id', async () => {
+  itIst('uses a deterministic timestamp-based notification id', async () => {
     jest.useFakeTimers();
     jest.setSystemTime(new Date('2026-03-04T10:00:00+05:30'));
 
     await scheduleNotification('Title', 'Body', target());
 
     const [notification] = notifeeMock.createTriggerNotification.mock.calls[0];
-    expect(notification.id).toBe(String(Date.now()));
+    expect(notification.id).toMatch(/^one-off-\d+$/);
   });
 
-  // KNOWN DEFECT: tools.ts:882-888 sets the day/month separately, so a target
-  // day that does not exist in the current month rolls over. Remove `.failing`
-  // once scheduling uses `scheduledTime.toMillis()` directly.
-  failingIst('keeps a 31st-of-the-month reminder in March when scheduled in February', async () => {
+  // Regression: the old implementation rebuilt a local Date field-by-field and
+  // rolled over at month ends. Scheduling now uses the instant directly.
+  itIst('keeps a 31st-of-the-month reminder in March when scheduled in February', async () => {
     jest.useFakeTimers();
     jest.setSystemTime(new Date('2026-02-10T10:00:00+05:30'));
     const march31 = DateTime.fromISO('2026-03-31T09:00:00', { zone: IST });

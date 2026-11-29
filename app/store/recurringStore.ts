@@ -63,7 +63,7 @@ export const useRecurringStore = create<RecurringState>(set => ({
     const current = useRecurringStore.getState().reminders.find(r => r.id === id);
     if (!current) return;
     // Compute next from current.next_occurrence
-    const nextFrom = DateTime.fromISO(current.next_occurrence).setZone('Asia/Kolkata');
+    const nextFrom = DateTime.fromISO(current.next_occurrence);
     let next = nextFrom;
     if (current.rule_type === 'weekly') {
       next = next.plus({ weeks: 1 });

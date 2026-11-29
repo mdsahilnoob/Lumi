@@ -41,6 +41,7 @@ export const useTaskStore = create<TaskState>(set => ({
   },
 
   updateTask: async (id, updates) => {
+    set({ error: null });
     const result = await clientTools.updateTask({ id, ...updates });
     if (result.success && result.task) {
       set(state => ({
@@ -48,15 +49,20 @@ export const useTaskStore = create<TaskState>(set => ({
           task.id === id ? ({ ...result.task, type: 'task' } as TaskWithType) : task
         ),
       }));
+    } else {
+      set({ error: result.error || 'Failed to update task' });
     }
   },
 
   deleteTask: async id => {
+    set({ error: null });
     const result = await clientTools.deleteTask({ id });
     if (result.success) {
       set(state => ({
         tasks: state.tasks.filter(task => task.id !== id),
       }));
+    } else {
+      set({ error: result.error || 'Failed to delete task' });
     }
   },
 

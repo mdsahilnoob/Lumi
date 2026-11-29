@@ -131,6 +131,16 @@ export const useVoiceRecognition = () => {
 
   const startRecognizing = useCallback(async (): Promise<void> => {
     try {
+      const granted = await checkPermissions();
+      if (!granted) {
+        setState(prev => ({
+          ...prev,
+          error: 'Microphone permission is required',
+          isRecording: false,
+        }));
+        return;
+      }
+
       resetState();
 
       // Start speech recognition
@@ -141,10 +151,7 @@ export const useVoiceRecognition = () => {
         androidIntentOptions: {
           EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS: 10000,
         },
-        androidRecognitionServicePackage: 'com.google.android.tts',
       });
-
-      console.log('startRecognizing');
 
       setState(prev => ({ ...prev, isRecording: true }));
     } catch (e) {
@@ -184,8 +191,6 @@ export const useVoiceRecognition = () => {
   }, []);
 
   useEffect(() => {
-    checkPermissions();
-
     return () => {
       // Cleanup
       if (state.isRecording) {
