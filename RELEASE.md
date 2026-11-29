@@ -62,6 +62,9 @@ npx eas-cli build --platform ios --profile production
 - [ ] Weekly review opens and shares an image
 - [ ] Switch language to Hindi → Home, onboarding and Settings update
 - [ ] Switch accent color → primary buttons update live
+- [ ] Add the **Lumi Today** widget → today's tasks and habit check-ins render
+- [ ] Complete a task → widget refreshes within a few seconds
+- [ ] Tap the iOS widget quick-add link → opens Quick capture
 - [ ] Light/dark/system theme persists after relaunch
 
 ## 5. Store submission

@@ -46,6 +46,7 @@ All data is stored **locally on your device**, giving you complete control and p
 * **Themes**: light/dark/system plus five accent colours.
 * **English and हिन्दी** language option (core screens).
 * **Quick capture** for a task, note or reflection from the Home header.
+* **Home-screen widget** (Android + iOS): today's tasks, habit check-ins and a quick-add link.
 
 ---
 

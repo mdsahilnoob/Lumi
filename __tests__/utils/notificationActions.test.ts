@@ -11,6 +11,10 @@ jest.mock('@/utils/tools', () => ({
   scheduleNotification: jest.fn(async () => 'scheduled'),
 }));
 
+jest.mock('@/utils/widgetData', () => ({
+  updateTodayWidget: jest.fn(async () => undefined),
+}));
+
 import { DateTime } from 'luxon';
 import notifee from '@notifee/react-native';
 import { handleNotificationAction } from '@/utils/notificationActions';

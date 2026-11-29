@@ -2,6 +2,7 @@ import notifee from '@notifee/react-native';
 import { DateTime } from 'luxon';
 import { db } from './database';
 import { scheduleNotification } from './tools';
+import { updateTodayWidget } from './widgetData';
 
 /**
  * Handle the "Done" / "Snooze 10 min" buttons on a task reminder.
@@ -24,6 +25,7 @@ export const handleNotificationAction = async (
   if (actionId === 'done') {
     await db.updateTask(taskId, { status: 'done' });
     await notifee.cancelTriggerNotification(notificationId);
+    await updateTodayWidget();
     return true;
   }
 
@@ -37,6 +39,7 @@ export const handleNotificationAction = async (
       snoozedUntil,
       notificationId
     );
+    await updateTodayWidget();
     return true;
   }
 

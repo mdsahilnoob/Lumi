@@ -70,8 +70,9 @@ known defects listed in §8 remain documented and ticketed.
 | Backup & restore | `__tests__/utils/exportImport.test.ts` | JSON/CSV export, AES encryption, restore, notification rescheduling |
 | Notification actions | `__tests__/utils/notificationActions.test.ts` | Done / Snooze 10 min handling |
 | Localization | `__tests__/utils/i18n.test.ts` | English/Hindi strings and interpolation |
+| Home-screen widget | `__tests__/utils/widgetData.test.ts`, `__tests__/config/widget.test.ts` | snapshot data, plugin config, generated Android provider |
 
-Current run: **38 suites / 307 tests**. Statement coverage: **57%+** (run
+Current run: **40 suites / 312 tests**. Statement coverage: **57%+** (run
 `npm run test:ci` for the exact table). The remaining uncovered code is native
 shell/config and UI branches that require a device.
 

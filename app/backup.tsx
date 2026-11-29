@@ -9,6 +9,11 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Icon } from '@/components/ui/icon';
 import { IconButton } from '@/components/app/icon-button';
+import { useTaskStore } from './store/taskStore';
+import { useMemoryStore } from './store/memoryStore';
+import { useHabitStore } from './store/habitStore';
+import { useReflectionStore } from './store/reflectionStore';
+import { updateTodayWidget } from '@/utils/widgetData';
 import {
   exportCsvFiles,
   exportEncryptedBackup,
@@ -53,6 +58,14 @@ export default function BackupScreen() {
               const result = await importJsonBackup(importPassword || undefined);
               if (result.canceled || !result.counts) return 'Import cancelled.';
               const { counts } = result;
+              await Promise.all([
+                useTaskStore.getState().refreshTasks(),
+                useMemoryStore.getState().refreshMemories(),
+                useHabitStore.getState().refreshHabits(),
+                useHabitStore.getState().refreshArchivedHabits(),
+                useReflectionStore.getState().refreshReflections(),
+              ]);
+              await updateTodayWidget();
               return `Restored ${counts.tasks} tasks, ${counts.memories} notes, ${counts.habits} habits and ${counts.reflections} reflections.`;
             }),
         },

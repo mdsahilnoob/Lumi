@@ -3,7 +3,7 @@ import { useFonts } from 'expo-font';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import React, { useEffect, useState } from 'react';
-import { View } from 'react-native';
+import { AppState, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { useColorScheme, vars } from 'nativewind';
 import { PortalHost } from '@rn-primitives/portal';
@@ -14,10 +14,12 @@ import { Slot } from 'expo-router';
 import { useUserStore } from './store/userStore';
 import { useThemeStore } from './store/themeStore';
 import { useAccentStore, ACCENTS } from './store/accentStore';
+import { useTaskStore } from './store/taskStore';
+import { useHabitStore } from './store/habitStore';
 import { NAV_THEME } from '../lib/theme';
 import { configureBackgroundFetch } from '../utils/backgroundTasks';
+import { updateTodayWidget } from '../utils/widgetData';
 import { handleNotificationAction } from '../utils/notificationActions';
-import { useTaskStore } from './store/taskStore';
 import notifee, { EventType } from '@notifee/react-native';
 import { UpdateModal } from './components/ReleaseNotesModal';
 import { checkForAppUpdate, UpdateInfo } from '../utils/versionChecker';
@@ -132,6 +134,30 @@ export default function RootLayout() {
   }, []);
 
   useEffect(() => {
+    let timer: ReturnType<typeof setTimeout> | null = null;
+
+    const scheduleWidgetUpdate = () => {
+      if (timer) clearTimeout(timer);
+      timer = setTimeout(() => {
+        updateTodayWidget();
+      }, 400);
+    };
+
+    const tasksSubscription = useTaskStore.subscribe(scheduleWidgetUpdate);
+    const habitsSubscription = useHabitStore.subscribe(scheduleWidgetUpdate);
+    const appStateSubscription = AppState.addEventListener('change', state => {
+      if (state === 'active') scheduleWidgetUpdate();
+    });
+
+    return () => {
+      if (timer) clearTimeout(timer);
+      tasksSubscription();
+      habitsSubscription();
+      appStateSubscription.remove();
+    };
+  }, []);
+
+  useEffect(() => {
     initializeUser();
     const themeSubscription = initializeTheme();
 
@@ -149,6 +175,7 @@ export default function RootLayout() {
       try {
         await setupNotificationChannelsIfPermitted();
         await db.init();
+        await updateTodayWidget();
         await configureBackgroundFetch();
         ReflectionReminderService.init();
         console.log('✅ Database initialized & notifications setup');

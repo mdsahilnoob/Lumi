@@ -38,5 +38,13 @@
         <data android:scheme="myapp"/>
       </intent-filter>
     </activity>
+    <receiver android:name=".TodayWidgetProvider" android:exported="true" android:label="@string/today_widget_display_name">
+      <intent-filter>
+        <action android:name="android.appwidget.action.APPWIDGET_UPDATE"/>
+        <action android:name="expo.modules.widgets.ACTION_WIDGET_INTERACTION"/>
+      </intent-filter>
+      <meta-data android:name="android.appwidget.provider" android:resource="@xml/today_widget_info"/>
+      <meta-data android:name="expo.modules.widgets.NAME" android:value="TodayWidget"/>
+    </receiver>
   </application>
 </manifest>

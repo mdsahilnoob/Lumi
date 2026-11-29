@@ -1,3 +1,7 @@
+jest.mock('@/utils/widgetData', () => ({
+  updateTodayWidget: jest.fn(async () => undefined),
+}));
+
 const mockRouter = {
   push: jest.fn(),
   replace: jest.fn(),

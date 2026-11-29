@@ -34,6 +34,7 @@ Status: **complete for every route and shared component.**
 - Weekly habit goals (1–7 days) with progress bars.
 - Accent palette (neutral/blue/emerald/rose/amber).
 - Localization foundation (English/Hindi) for Home, Onboarding and Settings.
+- Home-screen widget (`expo-widgets`): today's tasks + habit check-ins, updated on store changes/app foreground; iOS quick-add deep link. See `WIDGETS.md`.
 
 ## Conventions
 
