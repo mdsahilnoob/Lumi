@@ -57,7 +57,7 @@ const InfoContainer: React.FC<InfoMessageProps> = ({ items }) => {
   const handleDelete = async (id: string | number, type: 'memory' | 'task') => {
     try {
       if (type === 'memory') {
-        await deleteMemory(id as string);
+        await deleteMemory(Number(id));
       } else if (type === 'task') {
         await deleteTask(id as number);
       }

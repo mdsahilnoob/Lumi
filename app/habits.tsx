@@ -49,7 +49,7 @@ export default function Habits() {
   const [reorderedHabits, setReorderedHabits] = React.useState<Habit[]>([]);
   const [editInModal, setEditInModal] = React.useState(false);
   const [modalEditTitle, setModalEditTitle] = React.useState('');
-  const scrollViewRef = React.useRef<ScrollView>(null);
+  const scrollViewRef = React.useRef<React.ComponentRef<typeof ScrollView>>(null);
   const { 
     habits, 
     archivedHabits,

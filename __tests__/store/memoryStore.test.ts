@@ -18,7 +18,7 @@ const tools = clientTools as unknown as {
   getAllMemories: jest.Mock;
 };
 
-const dbMemory = (id: number, overrides: Partial<DatabaseMemory> = {}): DatabaseMemory => ({
+const dbMemory = (id: number, overrides: Partial<DatabaseMemory> = {}): DatabaseMemory & { id: number } => ({
   id,
   title: `Note ${id}`,
   content: 'body',

@@ -133,7 +133,7 @@ export function parseRecurringInput(userInput: string): ParsedRecurringData | nu
       day_of_month: null,
       time_hour: hour,
       time_minute: minute,
-      next_occurrence: next.toISO() || now.toISO(),
+      next_occurrence: next.toISO() ?? now.toISO() ?? new Date().toISOString(),
       active: true,
     };
   }
@@ -153,7 +153,7 @@ export function parseRecurringInput(userInput: string): ParsedRecurringData | nu
       day_of_month: null,
       time_hour: hour,
       time_minute: minute,
-      next_occurrence: next.toISO() || now.toISO(),
+      next_occurrence: next.toISO() ?? now.toISO() ?? new Date().toISOString(),
       active: true,
     };
   }
@@ -195,7 +195,7 @@ export function parseRecurringInput(userInput: string): ParsedRecurringData | nu
       day_of_month: null,
       time_hour: start.hour,
       time_minute: start.minute,
-      next_occurrence: next.toISO() || now.toISO(),
+      next_occurrence: next.toISO() ?? now.toISO() ?? new Date().toISOString(),
       active: true,
     };
   }
@@ -224,7 +224,7 @@ export function parseRecurringInput(userInput: string): ParsedRecurringData | nu
       day_of_month: dom,
       time_hour: start.hour,
       time_minute: start.minute,
-      next_occurrence: next.toISO() || now.toISO(),
+      next_occurrence: next.toISO() ?? now.toISO() ?? new Date().toISOString(),
       active: true,
     };
   }

@@ -289,7 +289,7 @@ export default function TaskHistory() {
   if (loading) {
     return (
       <SafeAreaView style={styles.safeArea}>
-        <StatusBar barStyle={colors.statusBarStyle} backgroundColor={colors.background} />
+        <StatusBar barStyle={colors.statusBarStyle} />
         
         <View style={styles.header}>
           <TouchableOpacity style={styles.backButton} onPress={() => router.back()}>
@@ -309,7 +309,7 @@ export default function TaskHistory() {
   if (tasks.length === 0) {
     return (
       <SafeAreaView style={styles.safeArea}>
-        <StatusBar barStyle={colors.statusBarStyle} backgroundColor={colors.background} />
+        <StatusBar barStyle={colors.statusBarStyle} />
         
         <View style={styles.header}>
           <TouchableOpacity style={styles.backButton} onPress={() => router.back()}>
@@ -333,7 +333,7 @@ export default function TaskHistory() {
 
   return (
     <SafeAreaView style={styles.safeArea}>
-      <StatusBar barStyle={colors.statusBarStyle} backgroundColor={colors.background} />
+      <StatusBar barStyle={colors.statusBarStyle} />
       
       <View style={styles.header}>
         <TouchableOpacity style={styles.backButton} onPress={() => router.back()}>

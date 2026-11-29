@@ -4,6 +4,7 @@ import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import React, { useEffect, useState } from 'react';
 import { View } from 'react-native';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { db } from '../utils/database';
 import { Slot } from 'expo-router';
 import { useVoiceRecognition } from '@/hooks/useVoiceRecognition';
@@ -47,7 +48,7 @@ function NavigatorContent() {
   
   return (
     <View style={{ flex: 1, backgroundColor: colors.background }}>
-      <StatusBar style={colors.statusBarStyle as any} backgroundColor={colors.statusBarBackground} />
+      <StatusBar style={colors.statusBarStyle as any} />
       <Slot />
       <UpdateModal 
         visible={showUpdateModal} 
@@ -130,5 +131,9 @@ export default function RootLayout() {
     return null;
   }
 
-  return <NavigatorContent />;
+  return (
+    <GestureHandlerRootView style={{ flex: 1 }}>
+      <NavigatorContent />
+    </GestureHandlerRootView>
+  );
 }

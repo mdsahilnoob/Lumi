@@ -52,9 +52,9 @@ const ReflectionDetails = () => {
 
   const { prompt, response } = parseContent(textContent);
   const [responseContent, setResponseContent] = React.useState(response);
-  const scrollViewRef = useRef<ScrollView>(null);
-  const saveTimeoutRef = useRef<NodeJS.Timeout>();
-  const contentInputRef = React.useRef<TextInput>(null);
+  const scrollViewRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
+  const saveTimeoutRef = useRef<NodeJS.Timeout | undefined>(undefined);
+  const contentInputRef = React.useRef<React.ComponentRef<typeof TextInput>>(null);
 
   React.useEffect(() => {
     const keyboardDidShowListener = Keyboard.addListener('keyboardDidShow', () => {
@@ -296,7 +296,7 @@ const ReflectionDetails = () => {
 
   return (
     <SafeAreaView style={styles.safeArea}>
-      <StatusBar barStyle={colors.statusBarStyle} backgroundColor={colors.statusBarBackground} />
+      <StatusBar barStyle={colors.statusBarStyle} />
 
       {/* Header */}
       <View style={styles.header}>

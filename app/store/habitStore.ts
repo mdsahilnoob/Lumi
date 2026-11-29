@@ -117,6 +117,7 @@ export const useHabitStore = create<HabitState>((set, get) => ({
         title,
         completions: {},
         color: chosenColor,
+        created_at: new Date().toISOString(),
       };
       set((state) => ({
         habits: [...state.habits, habit],
@@ -187,9 +188,10 @@ export const useHabitStore = create<HabitState>((set, get) => ({
   reorderHabits: async (habits) => {
     // Update positions in the database
     for (let i = 0; i < habits.length; i++) {
-      if (habits[i].id) {
+      const habit = habits[i];
+      if (habit?.id) {
         await clientTools.updateHabit({
-          id: habits[i].id.toString(),
+          id: habit.id.toString(),
           position: i,
         });
       }

@@ -49,7 +49,7 @@ export const OnboardingScreens: React.FC<OnboardingScreensProps> = ({ onComplete
 
   const renderUsernameScreen = () => (
     <SafeAreaView style={styles.safeArea}>
-      <StatusBar barStyle="dark-content" backgroundColor="#fafafa" />
+      <StatusBar barStyle="dark-content" />
       <KeyboardAvoidingView
         style={styles.keyboardAvoidingView}
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
@@ -120,7 +120,7 @@ export const OnboardingScreens: React.FC<OnboardingScreensProps> = ({ onComplete
     isLast: boolean = false
   ) => (
     <SafeAreaView style={[styles.featureSafeArea, { backgroundColor }]}>
-      <StatusBar barStyle="dark-content" backgroundColor={backgroundColor} />
+      <StatusBar barStyle="dark-content" />
       <View style={styles.featureContainer}>
         <TouchableOpacity style={styles.skipButton} onPress={handleSkipTour}>
           <Text style={styles.skipText}>Skip</Text>

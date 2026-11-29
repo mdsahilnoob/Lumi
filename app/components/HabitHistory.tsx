@@ -113,9 +113,6 @@ export const HabitHistory: React.FC<HabitHistoryProps> = ({
           calendarBackground: colors.card,
           textSectionTitleColor: colors.textSecondary,
           selectedDayBackgroundColor: habit.color,
-          selectedDayBackgroundStyle: {
-            opacity: isDark ? 0.8 : 1,
-          },
           selectedDayTextColor: colors.primaryText,
           todayTextColor: colors.text,
           dayTextColor: colors.text,

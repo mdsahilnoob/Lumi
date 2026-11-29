@@ -2,20 +2,15 @@
   "expo": {
     "name": "lumi",
     "slug": "lumi",
-    "version": "1.0.0",
+    "version": "1.10.1",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "myapp",
     "userInterfaceStyle": "automatic",
-    "splash": {
-      "image": "./assets/images/splash-icon.png",
-      "resizeMode": "contain",
-      "backgroundColor": "#fafafa"
-    },
-    "newArchEnabled": true,
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.lumi.mobile",
+      "buildNumber": "1",
       "infoPlist": {
         "NSMicrophoneUsageDescription": "This app needs access to the microphone to record your voice.",
         "NSSpeechRecognitionUsageDescription": "This app needs access to speech recognition to transcribe your voice input."
@@ -27,17 +22,14 @@
         "backgroundColor": "#ffffff"
       },
       "package": "com.lumi.mobile",
+      "versionCode": 23,
       "permissions": [
         "android.permission.RECORD_AUDIO",
         "android.permission.INTERNET",
         "android.permission.POST_NOTIFICATIONS",
         "android.permission.SCHEDULE_EXACT_ALARM",
         "android.permission.USE_EXACT_ALARM"
-      ],
-      "buildType": "aab",
-      "enableProguardInReleaseBuilds": true,
-      "enableShrinkResources": true,
-      "enableR8": true
+      ]
     },
     "web": {
       "bundler": "metro",
@@ -50,11 +42,33 @@
         {
           "microphonePermission": "Allow $(PRODUCT_NAME) to use the microphone.",
           "speechRecognitionPermission": "Allow $(PRODUCT_NAME) to use speech recognition.",
-          "androidSpeechServicePackages": ["com.google.android.googlequicksearchbox"]
+          "androidSpeechServicePackages": [
+            "com.google.android.googlequicksearchbox"
+          ]
         }
       ],
       "./plugins/notifee/withNotifee",
-      "react-native-background-fetch"
+      "react-native-background-fetch",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/images/splash-icon.png",
+          "resizeMode": "contain",
+          "backgroundColor": "#fafafa"
+        }
+      ],
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "enableProguardInReleaseBuilds": true,
+            "enableShrinkResources": true
+          }
+        }
+      ],
+      "expo-font",
+      "expo-router",
+      "expo-status-bar"
     ],
     "experiments": {
       "typedRoutes": true
