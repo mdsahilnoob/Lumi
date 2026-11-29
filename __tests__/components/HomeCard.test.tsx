@@ -1,26 +1,27 @@
 import { fireEvent, render } from '@testing-library/react-native';
+import { ListTodo, NotebookPen } from '@/lib/icons';
 import HomeCard from '@/app/components/HomeCard';
 
 describe('HomeCard', () => {
-  it('renders the title, subtitle and icon', async () => {
+  it('renders the title and subtitle', async () => {
     const { getByText } = await render(
-      <HomeCard title="Tasks" icon="checkmark-circle-outline" onPress={jest.fn()} />
+      <HomeCard title="Tasks" icon={ListTodo} onPress={jest.fn()} />
     );
 
     expect(getByText('Tasks')).toBeTruthy();
-    expect(getByText('For your todos and reminders')).toBeTruthy();
+    expect(getByText('Todos and reminders')).toBeTruthy();
   });
 
   it('renders the correct subtitle for each section', async () => {
     const titles: Array<[string, string]> = [
-      ['Notes', 'For your notes and ideas'],
-      ['Streaks', 'For your streaks and routines'],
-      ['Reflections', 'For your daily reflections'],
+      ['Notes', 'Capture ideas'],
+      ['Streaks', 'Build routines'],
+      ['Reflections', 'Daily check-in'],
     ];
 
     for (const [title, subtitle] of titles) {
       const { getByText, unmount } = await render(
-        <HomeCard title={title} icon="ellipse-outline" onPress={jest.fn()} />
+        <HomeCard title={title} icon={NotebookPen} onPress={jest.fn()} />
       );
       expect(getByText(subtitle)).toBeTruthy();
       await unmount();
@@ -30,7 +31,7 @@ describe('HomeCard', () => {
   it('calls onPress when tapped', async () => {
     const onPress = jest.fn();
     const { getByText } = await render(
-      <HomeCard title="Tasks" icon="checkmark-circle-outline" onPress={onPress} />
+      <HomeCard title="Tasks" icon={ListTodo} onPress={onPress} />
     );
 
     await fireEvent.press(getByText('Tasks'));
@@ -41,7 +42,7 @@ describe('HomeCard', () => {
   it('does not call onPress while disabled', async () => {
     const onPress = jest.fn();
     const { getByText } = await render(
-      <HomeCard title="Tasks" icon="checkmark-circle-outline" onPress={onPress} disabled />
+      <HomeCard title="Tasks" icon={ListTodo} onPress={onPress} disabled />
     );
 
     await fireEvent.press(getByText('Tasks'));

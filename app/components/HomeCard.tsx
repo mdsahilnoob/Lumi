@@ -1,61 +1,42 @@
-import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
-import { getResponsiveSize } from '../../utils/responsive';
-import { useTheme } from '@/hooks/useTheme';
+import React from 'react';
+import { Pressable, View } from 'react-native';
+import type { LucideIcon } from 'lucide-react-native';
+import { Card, CardContent } from '@/components/ui/card';
+import { Text } from '@/components/ui/text';
+import { Icon } from '@/components/ui/icon';
+import { cn } from '@/lib/utils';
 
 type HomeCardProps = {
   title: string;
-  icon: keyof typeof Ionicons.glyphMap;
+  icon: LucideIcon;
   onPress: () => void;
   disabled?: boolean;
 };
 
 const getSubtitle = (title: string) => {
-  if (title === 'Tasks') return 'For your todos and reminders';
-  if (title === 'Notes') return 'For your notes and ideas';
-  if (title === 'Habits' || title === 'Streaks') return 'For your streaks and routines';
-  if (title === 'Reflections') return 'For your daily reflections';
+  if (title === 'Tasks') return 'Todos and reminders';
+  if (title === 'Notes') return 'Capture ideas';
+  if (title === 'Habits' || title === 'Streaks') return 'Build routines';
+  if (title === 'Reflections') return 'Daily check-in';
+  return undefined;
 };
 
 export default function HomeCard({ title, icon, onPress, disabled }: HomeCardProps) {
-  const { colors, createThemedStyles } = useTheme();
-
-  const styles = createThemedStyles((colors) => ({
-    card: {
-      flex: 1,
-      padding: getResponsiveSize(20),
-      backgroundColor: colors.card,
-      borderWidth: 1,
-      borderColor: colors.border,
-      alignItems: 'flex-start',
-      justifyContent: 'flex-start',
-      gap: getResponsiveSize(8),
-      borderRadius: getResponsiveSize(6),
-    },
-    title: {
-      fontSize: getResponsiveSize(18),
-      fontFamily: 'MonaSans-Bold',
-      color: colors.text,
-    },
-    subtitle: {
-      fontSize: getResponsiveSize(14),
-      fontFamily: 'MonaSans-Regular',
-      color: colors.textSecondary,
-      lineHeight: getResponsiveSize(20),
-    },
-    disabled: {
-      opacity: 0.5,
-    },
-  }));
-
   return (
-    <TouchableOpacity
-      style={[styles.card, disabled && styles.disabled]}
+    <Pressable
       onPress={onPress}
-      disabled={disabled}>
-      <Ionicons name={icon} size={getResponsiveSize(24)} color={colors.text} />
-      <Text style={styles.title}>{title}</Text>
-      <Text style={styles.subtitle}>{getSubtitle(title)}</Text>
-    </TouchableOpacity>
+      disabled={disabled}
+      className={cn('flex-1', disabled && 'opacity-50')}>
+      <Card className="min-h-32 gap-3 rounded-2xl border-border bg-card p-4">
+        <CardContent className="gap-2 p-0">
+          <View className="size-10 items-center justify-center rounded-xl bg-muted">
+            <Icon as={icon} size={20} className="text-foreground" />
+          </View>
+          <Text className="text-base font-semibold text-card-foreground">{title}</Text>
+          <Text className="text-xs text-muted-foreground">{getSubtitle(title)}</Text>
+        </CardContent>
+      </Card>
+    </Pressable>
   );
 }
+

@@ -153,6 +153,7 @@ jest.mock('react-native-reanimated', () => {
     __esModule: true,
     default: Animated,
     useSharedValue: initial => ({ value: initial }),
+    useDerivedValue: updater => ({ value: updater() }),
     useAnimatedStyle: updater => updater(),
     useAnimatedScrollHandler: handler => handler,
     withTiming: identity,
@@ -160,6 +161,13 @@ jest.mock('react-native-reanimated', () => {
     withRepeat: value => value,
     withDelay: (_delay, value) => value,
     withSequence: (...values) => values[values.length - 1],
+    interpolate: (value, inputRange, outputRange) => {
+      const [inMin, inMax] = inputRange;
+      const [outMin, outMax] = outputRange;
+      const ratio = inMax === inMin ? 0 : (value - inMin) / (inMax - inMin);
+      return outMin + ratio * (outMax - outMin);
+    },
+    Extrapolation: { CLAMP: 'clamp', EXTEND: 'extend', IDENTITY: 'identity' },
     runOnJS: fn => fn,
     Easing: {
       linear: identity,

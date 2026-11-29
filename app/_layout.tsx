@@ -5,11 +5,16 @@ import { StatusBar } from 'expo-status-bar';
 import React, { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { useColorScheme } from 'nativewind';
+import { PortalHost } from '@rn-primitives/portal';
+import { ThemeProvider } from 'expo-router/react-navigation';
+import '../global.css';
 import { db } from '../utils/database';
 import { Slot } from 'expo-router';
 import { useVoiceRecognition } from '@/hooks/useVoiceRecognition';
 import { useUserStore } from './store/userStore';
 import { useThemeStore } from './store/themeStore';
+import { NAV_THEME } from '../lib/theme';
 import notifee from '@notifee/react-native';
 import { UpdateModal } from './components/ReleaseNotesModal';
 import { checkForAppUpdate, UpdateInfo } from '../utils/versionChecker';
@@ -19,9 +24,9 @@ import { ReflectionReminderService } from '../utils/reflectionReminder';
 SplashScreen.preventAutoHideAsync();
 
 function NavigatorContent() {
-  const { colors } = useThemeStore();
   const [updateInfo, setUpdateInfo] = useState<UpdateInfo | null>(null);
   const [showUpdateModal, setShowUpdateModal] = useState(false);
+  const { colorScheme } = useColorScheme();
   
   // Check for app updates
   useEffect(() => {
@@ -47,8 +52,8 @@ function NavigatorContent() {
   }, []);
   
   return (
-    <View style={{ flex: 1, backgroundColor: colors.background }}>
-      <StatusBar style={colors.statusBarStyle as any} />
+    <View className="flex-1 bg-background">
+      <StatusBar style={colorScheme === 'dark' ? 'light' : 'dark'} />
       <Slot />
       <UpdateModal 
         visible={showUpdateModal} 
@@ -87,13 +92,18 @@ const setupNotificationChannelsIfPermitted = async () => {
 export default function RootLayout() {
   const { checkPermissions } = useVoiceRecognition();
   const { initializeUser, isLoading } = useUserStore();
-  const { initializeTheme } = useThemeStore();
+  const { initializeTheme, mode } = useThemeStore();
+  const { colorScheme, setColorScheme } = useColorScheme();
   const [loaded] = useFonts({
     'MonaSans-Regular': require('../assets/fonts/MonaSans-Regular.ttf'),
     'MonaSans-Medium': require('../assets/fonts/MonaSans-Medium.ttf'),
     'MonaSans-SemiBold': require('../assets/fonts/MonaSans-SemiBold.ttf'),
     'MonaSans-Bold': require('../assets/fonts/MonaSans-Bold.ttf'),
   });
+
+  useEffect(() => {
+    setColorScheme(mode);
+  }, [mode, setColorScheme]);
 
   useEffect(() => {
     initializeUser();
@@ -132,8 +142,13 @@ export default function RootLayout() {
   }
 
   return (
-    <GestureHandlerRootView style={{ flex: 1 }}>
-      <NavigatorContent />
-    </GestureHandlerRootView>
+    <ThemeProvider value={NAV_THEME[colorScheme ?? 'light']}>
+      <GestureHandlerRootView style={{ flex: 1 }}>
+        <View className="flex-1 bg-background">
+          <NavigatorContent />
+          <PortalHost />
+        </View>
+      </GestureHandlerRootView>
+    </ThemeProvider>
   );
 }

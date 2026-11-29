@@ -78,7 +78,7 @@ beforeEach(() => {
 
 describe('route smoke tests', () => {
   it('renders the home screen', async () => {
-    const { getByText } = await render(<HomeScreen />);
+    const { getByText } = await render(wrap(<HomeScreen />));
 
     expect(getByText(/Hello Ada/)).toBeTruthy();
   });

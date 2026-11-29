@@ -1,6 +1,18 @@
 import { fireEvent, render, waitFor } from '@testing-library/react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { OnboardingScreens } from '@/app/components/OnboardingScreens';
+
+const wrap = (element: React.ReactElement) => (
+  <SafeAreaProvider
+    initialMetrics={{
+      frame: { x: 0, y: 0, width: 390, height: 844 },
+      insets: { top: 47, left: 0, right: 0, bottom: 34 },
+    }}>
+    {element}
+  </SafeAreaProvider>
+);
+
 import { useUserStore } from '@/app/store/userStore';
 
 beforeEach(async () => {
@@ -16,7 +28,7 @@ beforeEach(async () => {
 describe('OnboardingScreens', () => {
   it('opens on the username step', async () => {
     const { getByText, getByPlaceholderText } = await render(
-      <OnboardingScreens onComplete={jest.fn()} />
+      wrap(<OnboardingScreens onComplete={jest.fn()} />)
     );
 
     expect(getByText('Welcome to Lumi')).toBeTruthy();
@@ -26,7 +38,7 @@ describe('OnboardingScreens', () => {
 
   it('keeps the user on step one when the name is empty', async () => {
     const onComplete = jest.fn();
-    const { getByText, queryByText } = await render(<OnboardingScreens onComplete={onComplete} />);
+    const { getByText, queryByText } = await render(wrap(<OnboardingScreens onComplete={onComplete} />));
 
     await fireEvent.press(getByText('Continue'));
 
@@ -37,7 +49,7 @@ describe('OnboardingScreens', () => {
 
   it('moves to the tour after entering a name', async () => {
     const { getByText, getByPlaceholderText } = await render(
-      <OnboardingScreens onComplete={jest.fn()} />
+      wrap(<OnboardingScreens onComplete={jest.fn()} />)
     );
 
     await fireEvent.changeText(getByPlaceholderText('Enter your name'), 'Ada');
@@ -49,7 +61,7 @@ describe('OnboardingScreens', () => {
   it('completes onboarding when the tour is skipped', async () => {
     const onComplete = jest.fn();
     const { getByText, getByPlaceholderText } = await render(
-      <OnboardingScreens onComplete={onComplete} />
+      wrap(<OnboardingScreens onComplete={onComplete} />)
     );
 
     await fireEvent.changeText(getByPlaceholderText('Enter your name'), 'Ada');

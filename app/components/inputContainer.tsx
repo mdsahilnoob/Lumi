@@ -1,9 +1,11 @@
-import { TextInput, View, StyleSheet, TouchableOpacity, ActivityIndicator } from 'react-native';
-import type { StyleProp, ViewStyle } from 'react-native';
 import React from 'react';
+import { ActivityIndicator, View } from 'react-native';
+import type { StyleProp, ViewStyle } from 'react-native';
+import { Mic, Send } from '@/lib/icons';
 import { useVoiceRecognition } from '@/hooks/useVoiceRecognition';
-import { Ionicons } from '@expo/vector-icons';
-import { useTheme } from '@/hooks/useTheme';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Icon } from '@/components/ui/icon';
 
 export default function InputContainer({
   userResponse,
@@ -26,15 +28,12 @@ export default function InputContainer({
   placeholder?: string;
   containerStyle?: StyleProp<ViewStyle>;
 }) {
-  const { colors, createThemedStyles } = useTheme();
   const processedResultsRef = React.useRef<Set<string>>(new Set());
   const { state, startRecognizing, stopRecognizing, resetState } = useVoiceRecognition();
-
   const [loading, setLoading] = React.useState(false);
 
   React.useEffect(() => {
     if (state.error) {
-      console.log('Error:', state.error);
       resetState();
       setIsRecording(false);
     }
@@ -42,114 +41,64 @@ export default function InputContainer({
 
   React.useEffect(() => {
     if (state.results[0] && !isRecording) {
-      // Only process results when stopping recording
-      // Check if we've already processed this result
-      const resultString = state.results[0];
-      if (!processedResultsRef.current.has(resultString)) {
-        processedResultsRef.current.add(resultString);
-
-        // remove any leading or trailing whitespace
-        setUserResponse(resultString.trim());
+      const result = state.results[0];
+      if (!processedResultsRef.current.has(result)) {
+        processedResultsRef.current.add(result);
+        setUserResponse(result);
+        setStreamedResponse?.(result);
       }
     }
   }, [state.results, isRecording]);
 
-  React.useEffect(() => {
-    if (setStreamedResponse && userResponse) {
-      setStreamedResponse(userResponse);
+  const handleAction = () => {
+    if (userResponse) {
+      handleSubmit();
+      setUserResponse('');
+    } else if (isRecording) {
+      stopRecognizing();
+      setIsRecording(false);
+    } else {
+      startRecognizing();
+      setIsRecording(true);
+      processedResultsRef.current.clear();
     }
-  }, [state.results]);
-
-  const styles = createThemedStyles(colors => ({
-    inputContainer: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'center',
-      borderWidth: 1,
-      borderColor: colors.border,
-      backgroundColor: colors.card,
-      padding: 8,
-      marginBottom: 16,
-      borderRadius: 12,
-    },
-    textInput: {
-      flex: 1,
-      fontSize: 16,
-      color: colors.text,
-      fontFamily: 'MonaSans-Medium',
-      paddingHorizontal: 16,
-      paddingVertical: 2,
-    },
-    micButton: {
-      borderRadius: 20,
-      padding: 12,
-      marginLeft: 8,
-    },
-  }));
+  };
 
   if (onlyRecording) {
     return (
-      <TouchableOpacity
+      <Button
         testID="input-action"
-        style={[]}
-        onPress={() => {
-          if (userResponse) {
-            handleSubmit();
-            setUserResponse('');
-          } else if (isRecording) {
-            stopRecognizing();
-            setIsRecording(false);
-            // Don't automatically submit - let user review and send manually
-          } else {
-            startRecognizing();
-            setIsRecording(true);
-            // Clear any previous results when starting new recording
-            processedResultsRef.current.clear();
-          }
-        }}>
-        <Ionicons name={isRecording ? 'mic' : 'mic-outline'} size={26} color={colors.text} />
-      </TouchableOpacity>
+        size="icon"
+        className="rounded-full"
+        onPress={handleAction}>
+        {loading ? <ActivityIndicator size="small" /> : <Icon as={Mic} size={22} />}
+      </Button>
     );
   }
 
   return (
-    <View style={[styles.inputContainer, containerStyle]}>
-      <TextInput
-        style={styles.textInput}
+    <View
+      className="flex-row items-end gap-2 rounded-3xl border border-input bg-card py-1.5 pl-4 pr-1.5"
+      style={containerStyle}>
+      <Input
+        className="min-h-11 flex-1 border-0 bg-transparent px-0 py-2"
         placeholder={isRecording ? 'Listening...' : placeholder || 'Ask anything'}
-        placeholderTextColor={colors.textSecondary}
         onChangeText={setUserResponse}
         value={userResponse}
-        multiline={true}
-        numberOfLines={4}
+        multiline
       />
 
-      <TouchableOpacity
+      <Button
         testID="input-action"
-        style={[styles.micButton, { marginLeft: 8 }]}
-        onPress={() => {
-          if (userResponse) {
-            handleSubmit();
-            setUserResponse('');
-          } else if (isRecording) {
-            stopRecognizing();
-            setIsRecording(false);
-            // Don't automatically submit - let user review and send manually
-          } else {
-            startRecognizing();
-            setIsRecording(true);
-            // Clear any previous results when starting new recording
-            processedResultsRef.current.clear();
-          }
-        }}>
+        size="icon"
+        className="size-10 rounded-full"
+        onPress={handleAction}>
         {loading ? (
-          <ActivityIndicator size="small" color={colors.text} />
-        ) : userResponse ? (
-          <Ionicons name="send" size={26} color={colors.text} />
+          <ActivityIndicator size="small" />
         ) : (
-          <Ionicons name={isRecording ? 'mic' : 'mic-outline'} size={26} color={colors.text} />
+          <Icon as={userResponse || isRecording ? Send : Mic} size={18} />
         )}
-      </TouchableOpacity>
+      </Button>
     </View>
   );
 }
