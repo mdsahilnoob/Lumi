@@ -67,11 +67,12 @@ export default function Page() {
   };
 
   React.useEffect(() => {
+    let cancelled = false;
+
     const initializeApp = async () => {
       try {
-        // Wait for database to be ready (from _layout.tsx)
-        await new Promise(resolve => setTimeout(resolve, 1000));
-        
+        if (cancelled) return;
+
         // Configure background fetch for daily reflection reminders
         BackgroundFetch.configure(
           {
@@ -128,13 +129,21 @@ export default function Page() {
           refreshMemories()
         ]);
         
-        console.log('✅ App initialization complete');
+        if (!cancelled) {
+          console.log('✅ App initialization complete');
+        }
       } catch (error) {
         console.error('Error initializing app:', error);
       }
     };
 
-    initializeApp();
+    // Give the database (initialised in _layout) a moment to open.
+    const initTimeout = setTimeout(initializeApp, 1000);
+
+    return () => {
+      cancelled = true;
+      clearTimeout(initTimeout);
+    };
   }, []);
 
   const refreshUsageDataWithRetry = async () => {

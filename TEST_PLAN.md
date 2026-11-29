@@ -56,15 +56,22 @@ known defects listed in §8 remain documented and ticketed.
 |---|---|---|
 | Natural-language parsing | `__tests__/utils/taskParser.test.ts` | default 9 PM reminder, title cleanup, daily/weekly/monthly recurrence, midnight defect |
 | Date formatting | `__tests__/utils/commons.test.ts` | Today/Tomorrow labels, 12-hour clock, IST rendering |
-| Database layer | `__tests__/utils/database.test.ts` | table creation, CRUD parameter binding, JSON columns, boolean columns |
+| Database layer | `__tests__/utils/database.test.ts` | table creation, CRUD parameter binding, JSON columns, boolean columns, archived habits, deletes |
 | Recurrence + scheduling | `__tests__/utils/notifications.test.ts` | `computeNextOccurrence`, trigger timestamp, permission flow, month-end defect |
-| Task store | `__tests__/store/taskStore.test.ts` | add/update/delete, sorting, silent failures |
-| Habit store | `__tests__/store/habitStore.test.ts` | toggle, colours, archive, reorder, week/month grids, leap year |
-| Memory store | `__tests__/store/memoryStore.test.ts` | refresh, add, update, delete |
-| Reflection store | `__tests__/store/reflectionStore.test.ts` | same-day append, sorting, reminder hooks |
-| Recurring store | `__tests__/store/recurringStore.test.ts` | CRUD, skip-next for all rule types |
-| Usage store | `__tests__/store/usageStore.test.ts` | permission states, top-3 chart data |
-| User store | `__tests__/store/userStore.test.ts` | first-run defaults, AsyncStorage persistence |
+| Tool layer | `__tests__/utils/tools.test.ts` | `clientTools` task/memory/habit/reflection/recurring/usage CRUD, notification side effects |
+| Reflection reminder service | `__tests__/utils/reflectionReminder.test.ts` | preference gating, 9 PM boundary, dedupe, cancel-all defect |
+| Version checker | `__tests__/utils/versionChecker.test.ts` | 24 h cache, `.dev` bundle ids, store updates, silent failures |
+| Usage stats | `__tests__/utils/usageStats.test.ts` | platform gating, permission prompt, 24 h / 7 d windows, native errors |
+| Responsive sizing | `__tests__/utils/responsive.test.ts` | width/height scaling breakpoints |
+| Stores | `__tests__/store/*.test.ts` | task, habit, memory, reflection, recurring, usage, user, theme, message |
+| Hooks | `__tests__/hooks/*.test.tsx` | `useTheme`, `useVoiceRecognition` permissions/events |
+| Components | `__tests__/components/*.test.tsx` | all 14 shared components, including gestures, calendar, charts, modal |
+| Screens | `__tests__/screens/routes.test.tsx` | smoke tests for 13 routes (onboarding branch covered separately) |
+
+Current run: **35 suites / 273 tests**. Statement coverage: **57.7% overall**
+(stores 93%, components 75%, hooks 71%, utils 69%). The remaining untested files
+are dead code (`utils/agent.ts`, `utils/localModel.ts`, `app/local-chat.tsx`) and
+the stray `app/data.tsx` route.
 
 Pass/fail legend: **P0** blocks release, **P1** must fix next release, **P2** polish.
 

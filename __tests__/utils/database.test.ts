@@ -361,3 +361,90 @@ describe('recurring reminders', () => {
     expect(executeSql.mock.calls[0][1]).toEqual([0, 4]);
   });
 });
+
+describe('archived habits', () => {
+  it('returns only archived habits and parses completions', async () => {
+    executeSql.mockResolvedValueOnce(
+      ok([
+        {
+          id: 2,
+          title: 'Old habit',
+          completions: '{"2026-03-01":true}',
+          color: '#fff',
+          archived: 1,
+          position: 1,
+          created_at: '',
+        },
+      ])
+    );
+
+    const habits = await db.getArchivedHabits();
+
+    expect(executeSql.mock.calls[0][0]).toContain('archived = 1');
+    expect(habits[0]).toEqual(
+      expect.objectContaining({ archived: true, completions: { '2026-03-01': true } })
+    );
+  });
+
+  it('honours an explicit position for a new habit', async () => {
+    executeSql
+      .mockResolvedValueOnce(ok([{ maxPosition: 4 }]))
+      .mockResolvedValueOnce(ok([], 11))
+      .mockResolvedValueOnce(
+        ok([
+          {
+            id: 11,
+            title: 'Pinned',
+            completions: '{}',
+            color: '#fff',
+            archived: 0,
+            position: 9,
+            created_at: '',
+          },
+        ])
+      );
+
+    await db.addHabit({ title: 'Pinned', completions: {}, color: '#fff', position: 9 });
+
+    expect(executeSql.mock.calls[1][1][4]).toBe(9);
+  });
+});
+
+describe('reflection updates and deletes', () => {
+  it('binds updated fields and the id', async () => {
+    await db.updateReflection(2, { content: 'Edited' });
+
+    expect(executeSql.mock.calls[0][0]).toBe(
+      'UPDATE reflections SET content = ? WHERE id = ?;'
+    );
+    expect(executeSql.mock.calls[0][1]).toEqual(['Edited', 2]);
+  });
+
+  it('deletes a reflection by id', async () => {
+    await db.deleteReflection(2);
+
+    expect(executeSql.mock.calls[0][0]).toBe('DELETE FROM reflections WHERE id = ?;');
+    expect(executeSql.mock.calls[0][1]).toEqual([2]);
+  });
+});
+
+describe('recurring reminder reads and deletes', () => {
+  it('returns only active reminders ordered by next occurrence', async () => {
+    executeSql.mockResolvedValueOnce(ok([]));
+
+    await db.getAllRecurringReminders();
+
+    const sql = executeSql.mock.calls[0][0];
+    expect(sql).toContain('active = 1');
+    expect(sql).toContain('ORDER BY datetime(next_occurrence) ASC');
+  });
+
+  it('deletes a recurring reminder by id', async () => {
+    await db.deleteRecurringReminder(4);
+
+    expect(executeSql.mock.calls[0][0]).toBe(
+      'DELETE FROM recurring_reminders WHERE id = ?;'
+    );
+    expect(executeSql.mock.calls[0][1]).toEqual([4]);
+  });
+});

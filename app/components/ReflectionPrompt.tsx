@@ -136,6 +136,7 @@ export const ReflectionPrompt: React.FC<ReflectionPromptProps> = ({
       </Text>
       <View style={styles.content}>
         <TouchableOpacity 
+          testID="reflection-prompt"
           style={styles.promptContainer}
           onPress={handlePromptClick}
           activeOpacity={0.7}>
@@ -144,6 +145,7 @@ export const ReflectionPrompt: React.FC<ReflectionPromptProps> = ({
           </Text>
         </TouchableOpacity>
         <TouchableOpacity
+          testID="reflection-prompt-refresh"
           onPress={e => {
             e.stopPropagation();
             getNewPrompt();

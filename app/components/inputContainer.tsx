@@ -90,6 +90,7 @@ export default function InputContainer({
   if (onlyRecording) {
     return (
       <TouchableOpacity
+        testID="input-action"
         style={[]}
         onPress={() => {
           if (userResponse) {
@@ -124,6 +125,7 @@ export default function InputContainer({
       />
 
       <TouchableOpacity
+        testID="input-action"
         style={[styles.micButton, { marginLeft: 8 }]}
         onPress={() => {
           if (userResponse) {

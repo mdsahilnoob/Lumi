@@ -32,7 +32,7 @@ export interface ThemeColors {
   error: string;
 }
 
-const lightTheme: ThemeColors = {
+export const lightTheme: ThemeColors = {
   background: '#f5f5f5',
   surface: '#ffffff',
   card: '#ffffff',
@@ -48,7 +48,7 @@ const lightTheme: ThemeColors = {
   error: 'rgba(255, 68, 68, 0.8)',
 };
 
-const darkTheme: ThemeColors = {
+export const darkTheme: ThemeColors = {
   background: '#181a20',
   surface: '#2e2e2e',
   card: '#1f222a',

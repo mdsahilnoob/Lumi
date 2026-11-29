@@ -124,6 +124,82 @@ jest.mock('react-native-version-check', () => ({
 }));
 
 /* ------------------------------------------------------------------ */
+/* Reanimated + media                                                  */
+/* ------------------------------------------------------------------ */
+
+jest.mock('react-native-reanimated', () => {
+  const React = require('react');
+  const { View, Text, ScrollView } = require('react-native');
+
+  const identity = value => value;
+  const chainable = () => {
+    const builder = {};
+    builder.duration = () => builder;
+    builder.delay = () => builder;
+    builder.springify = () => builder;
+    builder.damping = () => builder;
+    builder.build = () => ({});
+    return builder;
+  };
+
+  const Animated = {
+    View,
+    Text,
+    ScrollView,
+    createAnimatedComponent: Component => Component,
+  };
+
+  return {
+    __esModule: true,
+    default: Animated,
+    useSharedValue: initial => ({ value: initial }),
+    useAnimatedStyle: updater => updater(),
+    useAnimatedScrollHandler: handler => handler,
+    withTiming: identity,
+    withSpring: identity,
+    withRepeat: value => value,
+    withDelay: (_delay, value) => value,
+    withSequence: (...values) => values[values.length - 1],
+    runOnJS: fn => fn,
+    Easing: {
+      linear: identity,
+      ease: identity,
+      in: identity,
+      out: identity,
+      inOut: identity,
+      bezier: () => identity,
+    },
+    FadeInDown: chainable(),
+    FadeIn: chainable(),
+    FadeOut: chainable(),
+    ZoomIn: chainable(),
+    ZoomOut: chainable(),
+    SlideInDown: chainable(),
+    Layout: chainable(),
+  };
+});
+
+jest.mock('react-native-view-shot', () => {
+  const React = require('react');
+  const { View } = require('react-native');
+
+  return {
+    __esModule: true,
+    default: React.forwardRef((props, ref) => {
+      React.useImperativeHandle(ref, () => ({
+        capture: jest.fn(async () => 'file:///tmp/heatmap.png'),
+      }));
+      return React.createElement(View, props);
+    }),
+  };
+});
+
+jest.mock('react-native-share', () => ({
+  __esModule: true,
+  default: { open: jest.fn(async () => ({ success: true })) },
+}));
+
+/* ------------------------------------------------------------------ */
 /* Shared handles for tests                                            */
 /* ------------------------------------------------------------------ */
 

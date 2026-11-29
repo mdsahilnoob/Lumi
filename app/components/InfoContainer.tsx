@@ -144,6 +144,7 @@ const InfoContainer: React.FC<InfoMessageProps> = ({ items }) => {
                   <View style={styles.actionsContainer}>
                     {'type' in item && item.type === 'task' ? (
                       <TouchableOpacity
+                        testID={`toggle-item-${item.id}`}
                         style={styles.actionButton}
                         onPress={() =>
                           handleTaskToggle(item.id as number, currentStatus as 'todo' | 'done')
@@ -156,6 +157,7 @@ const InfoContainer: React.FC<InfoMessageProps> = ({ items }) => {
                       </TouchableOpacity>
                     ) : (
                       <TouchableOpacity
+                        testID={`delete-item-${item.id}`}
                         style={styles.actionButton}
                         onPress={() => handleDelete(item.id!, ('type' in item ? item.type : 'task') as 'memory' | 'task')}>
                         <Ionicons name="trash-outline" size={32} color="#000000" />
