@@ -18,8 +18,10 @@ expo-env.d.ts
 *.mobileprovision
 
 # Android release signing — never commit these
-android/app/lumi-release-key.keystore
+android/app/*.keystore
+!android/app/debug.keystore
 android/keystore.properties
+*.pfx
 
 # Metro
 .metro-health-check*

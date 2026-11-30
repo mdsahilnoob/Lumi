@@ -11,6 +11,7 @@
     "test:watch": "jest --watch",
     "test:ci": "jest --ci --coverage",
     "e2e": "maestro test .maestro",
+    "release:check-key": "node scripts/check-release-key.mjs",
     "lint": "expo lint"
   },
   "jest": {

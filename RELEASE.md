@@ -3,7 +3,8 @@
 ## 1. Signing (user action required)
 
 The old upload key and its password were committed to the public repository.
-Treat them as compromised.
+Treat them as compromised. Full incident response and history-cleanup steps are
+in `SECURITY.md`.
 
 1. Create a new upload key in Play Console → App integrity, or locally with `keytool`.
 2. Put the new values in `android/keystore.properties` (gitignored):
@@ -15,6 +16,8 @@ Treat them as compromised.
    ```
 3. Copy the new keystore to `android/app/your-upload-key.keystore`.
 4. Never commit `*.keystore` or `keystore.properties`.
+5. Run `npm run release:check-key`; the release build is blocked while the
+   exposed keystore is still configured.
 
 ## 2. Android build
 
