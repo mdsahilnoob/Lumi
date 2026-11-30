@@ -48,6 +48,9 @@ describe('init', () => {
 
     expect(sql).toContain('ALTER TABLE tasks ADD COLUMN completed_at');
     expect(sql).toContain('ALTER TABLE tasks ADD COLUMN tags');
+    expect(sql).toContain('ALTER TABLE tasks ADD COLUMN pinned');
+    expect(sql).toContain('ALTER TABLE memories ADD COLUMN pinned');
+    expect(sql).toContain('ALTER TABLE memories ADD COLUMN archived');
     expect(sql).toContain('ALTER TABLE habits ADD COLUMN archived');
     expect(sql).toContain('ALTER TABLE habits ADD COLUMN position');
   });
@@ -88,7 +91,7 @@ describe('tasks', () => {
 
     const [insertSql, insertParams] = executeSql.mock.calls[0];
     expect(insertSql).toContain('INSERT INTO tasks');
-    expect(insertParams).toEqual(['Buy milk', null, null, null, 'todo', null, null, '[]']);
+    expect(insertParams).toEqual(['Buy milk', null, null, null, 'todo', null, null, '[]', 0]);
     expect(task.id).toBe(42);
     expect(task.title).toBe('Buy milk');
   });
@@ -107,6 +110,7 @@ describe('tasks', () => {
       null,
       null,
       '[]',
+      0,
     ]);
   });
 
@@ -148,6 +152,20 @@ describe('tasks', () => {
 
     expect(executeSql.mock.calls[0][0]).toBe('UPDATE tasks SET tags = ? WHERE id = ?;');
     expect(executeSql.mock.calls[0][1]).toEqual(['["later","work"]', 1]);
+  });
+
+  it('serializes the task pinned flag as an integer', async () => {
+    await db.updateTask(4, { pinned: true });
+
+    expect(executeSql.mock.calls[0][0]).toBe('UPDATE tasks SET pinned = ? WHERE id = ?;');
+    expect(executeSql.mock.calls[0][1]).toEqual([1, 4]);
+  });
+
+  it('deletes completed tasks and returns the affected count', async () => {
+    executeSql.mockResolvedValueOnce([{ rowsAffected: 3, rows: rowsOf([]) }]);
+
+    await expect(db.deleteCompletedTasks()).resolves.toBe(3);
+    expect(executeSql.mock.calls[0][0]).toBe("DELETE FROM tasks WHERE status = 'done';");
   });
 
   it('parses task tags for every row returned by getAllTasks', async () => {
@@ -236,6 +254,38 @@ describe('memories', () => {
 
     expect(executeSql.mock.calls[0][0]).toBe('UPDATE memories SET tags = ? WHERE id = ?;');
     expect(executeSql.mock.calls[0][1]).toEqual(['["later"]', 1]);
+  });
+
+  it('serializes note pin and archive flags as integers', async () => {
+    await db.updateMemory(2, { pinned: true, archived: true });
+
+    expect(executeSql.mock.calls[0][0]).toBe(
+      'UPDATE memories SET pinned = ?, archived = ? WHERE id = ?;'
+    );
+    expect(executeSql.mock.calls[0][1]).toEqual([1, 1, 2]);
+  });
+
+  it('maps note pin/archive flags when reading rows', async () => {
+    executeSql.mockResolvedValueOnce(
+      ok([
+        {
+          id: 1,
+          title: 'Pinned',
+          content: '',
+          date: '2026-03-01',
+          tags: '[]',
+          created_at: '',
+          pinned: 1,
+          archived: 0,
+        },
+      ])
+    );
+
+    const memories = await db.getAllMemories();
+
+    expect(memories[0]).toEqual(
+      expect.objectContaining({ pinned: true, archived: false })
+    );
   });
 
   it('rejects unknown update columns instead of interpolating them into SQL', async () => {
@@ -519,6 +569,7 @@ describe('backup helpers', () => {
             created_at: '',
             completed_at: null,
             tags: '["home"]',
+            pinned: 1,
           },
         ])
       )
@@ -531,6 +582,8 @@ describe('backup helpers', () => {
             date: '2026-03-04',
             tags: '["x"]',
             created_at: '',
+            pinned: 1,
+            archived: 1,
           },
         ])
       )
@@ -571,7 +624,11 @@ describe('backup helpers', () => {
 
     expect(data.tasks).toHaveLength(1);
     expect(data.tasks[0].tags).toEqual(['home']);
+    expect(data.tasks[0].pinned).toBe(true);
     expect(data.memories[0].tags).toEqual(['x']);
+    expect(data.memories[0]).toEqual(
+      expect.objectContaining({ pinned: true, archived: true })
+    );
     expect(data.habits[0]).toEqual(
       expect.objectContaining({ archived: true, completions: { '2026-03-04': true } })
     );
@@ -590,6 +647,7 @@ describe('backup helpers', () => {
             recurrence: 'daily',
             recurrence_interval: 1,
             tags: ['home'],
+            pinned: true,
           },
         ],
         habits: [
@@ -627,6 +685,7 @@ describe('backup helpers', () => {
       'daily',
       1,
       '["home"]',
+      1,
     ]);
 
     const habitInsert = executeSql.mock.calls.find(([sql]) =>

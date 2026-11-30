@@ -34,7 +34,7 @@ Dictionary/helper: `utils/i18n.ts` (`useTranslation`, `t(key, params)`).
 - `__tests__/screens/localization.test.tsx` — renders Home, Notes, Reflections,
   Tasks, Settings, New Streak and the task-history chart in Hindi.
 - `__tests__/utils/widgetData.test.ts` — English/Hindi widget snapshot labels.
-- Full suite: **46 suites / 344 tests**.
+- Full suite: **54 suites / 377 tests**.
 
 ## Remaining
 

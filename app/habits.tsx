@@ -14,9 +14,11 @@ import React from 'react';
 import { useRouter } from 'expo-router';
 import { ArrowLeft, ArrowUpDown, Archive, BarChart3, ChevronDown, ChevronUp, Flame, Plus, Target, Trophy } from '@/lib/icons';
 import { useHabitStore } from './store/habitStore';
+import { useAppearanceStore } from './store/appearanceStore';
 import { useTranslation } from '@/utils/i18n';
 import type { Habit } from '@/utils/database';
 import { DateTime } from 'luxon';
+import { isHabitAtRisk } from '@/utils/habitInsights';
 import { clientTools } from '@/utils/tools';
 import { Screen, ScreenHeader, EmptyState } from '@/components/app/screen';
 import { IconButton } from '@/components/app/icon-button';
@@ -38,6 +40,7 @@ if (Platform.OS === 'android') {
 export default function Habits() {
   const router = useRouter();
   const { t } = useTranslation();
+  const compact = useAppearanceStore(state => state.compactMode);
   const [refreshing, setRefreshing] = React.useState(false);
   const [expandedHabitId, setExpandedHabitId] = React.useState<number | null>(null);
   const [editingHabitId, setEditingHabitId] = React.useState<number | null>(null);
@@ -386,9 +389,10 @@ export default function Habits() {
               // Normal Mode
               habits.map(habit => {
                 const weekly = getWeeklyGoalProgress(habit);
+                const atRisk = isHabitAtRisk(weekly.completed, weekly.goal);
 
                 return (
-                  <Card key={habit.id} className="mb-4 gap-3 rounded-2xl p-4">
+                  <Card key={habit.id} className={cn('mb-4 gap-3 rounded-2xl', compact ? 'p-3' : 'p-4')}>
                     <Pressable
                       onPress={() => habit.id && !isReorderMode && router.push(`/habit/${habit.id}`)}
                       disabled={isReorderMode}
@@ -417,6 +421,11 @@ export default function Habits() {
                           {weekly.percent}%
                         </Text>
                       </View>
+                      {atRisk ? (
+                        <Text className="mt-1 text-[10px] font-semibold uppercase tracking-wider text-destructive">
+                          {t('habits.atRisk')}
+                        </Text>
+                      ) : null}
                       <Progress value={weekly.percent} className="h-1.5" />
                     </View>
 

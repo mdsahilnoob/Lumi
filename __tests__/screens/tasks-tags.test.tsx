@@ -61,6 +61,13 @@ beforeEach(() => {
       task({ id: 2, title: 'Buy milk', tags: ['home'] }),
     ],
     error: null,
+    updateTask: jest.fn(async (id, updates) => {
+      useTaskStore.setState(state => ({
+        tasks: state.tasks.map(item =>
+          item.id === id ? { ...item, ...updates } : item
+        ),
+      }));
+    }),
     refreshTasks: jest.fn(async () => undefined),
   });
   useRecurringStore.setState({
@@ -83,5 +90,14 @@ describe('task tags', () => {
       expect(queryByText('Buy milk')).toBeNull();
     });
     expect(await findByText('Work report')).toBeTruthy();
+  });
+
+  it('moves a pinned task into the pinned section', async () => {
+    const { findByText, getByLabelText } = await render(wrap(<TasksScreen />));
+
+    fireEvent.press(await getByLabelText('Pin Work report'));
+
+    expect(await findByText('Pinned')).toBeTruthy();
+    expect(useTaskStore.getState().tasks.find(task => task.id === 1)?.pinned).toBe(true);
   });
 });

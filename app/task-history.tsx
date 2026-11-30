@@ -1,10 +1,11 @@
 import React from 'react';
-import { RefreshControl, ScrollView, View } from 'react-native';
+import { RefreshControl, ScrollView, View, Alert } from 'react-native';
 import { useRouter } from 'expo-router';
-import { BarChart3, ChevronLeft, Clock } from '@/lib/icons';
+import { BarChart3, ChevronLeft, Clock, Trash2 } from '@/lib/icons';
 import { clientTools } from '@/utils/tools';
 import type { Task } from '@/utils/database';
 import { DateTime } from 'luxon';
+import { useTaskStore } from './store/taskStore';
 import {
   EmptyState,
   Screen,
@@ -32,6 +33,7 @@ const TIME_RANGES: { value: TimeRange; labelKey: TranslationKey }[] = [
 export default function TaskHistory() {
   const router = useRouter();
   const { t } = useTranslation();
+  const { refreshTasks } = useTaskStore();
   const [refreshing, setRefreshing] = React.useState(false);
   const [tasks, setTasks] = React.useState<Task[]>([]);
   const [loading, setLoading] = React.useState(true);
@@ -61,6 +63,23 @@ export default function TaskHistory() {
   React.useEffect(() => {
     loadTaskHistory();
   }, [loadTaskHistory]);
+
+  const handleClearCompleted = () => {
+    Alert.alert(t('history.clearTitle'), t('history.clearMessage'), [
+      { text: t('common.cancel'), style: 'cancel' },
+      {
+        text: t('history.clearAction'),
+        style: 'destructive',
+        onPress: async () => {
+          const result = await clientTools.clearCompletedTasks();
+          if (result.success) {
+            await refreshTasks();
+            await loadTaskHistory();
+          }
+        },
+      },
+    ]);
+  };
 
   // Aggregate tasks by time period
   const chartData = React.useMemo(() => {
@@ -145,6 +164,15 @@ export default function TaskHistory() {
       title={t('nav.taskHistory')}
       subtitle={t('history.subtitle')}
       left={<IconButton icon={ChevronLeft} label={t('common.back')} onPress={() => router.back()} />}
+      right={
+        tasks.length > 0 ? (
+          <IconButton
+            icon={Trash2}
+            label={t('history.clearAction')}
+            onPress={handleClearCompleted}
+          />
+        ) : undefined
+      }
     />
   );
 

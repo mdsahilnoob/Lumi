@@ -27,6 +27,9 @@ Status: **complete for every route and shared component.**
 ## Features built on top
 
 - Global search across tasks, notes, habits and reflections, with task tags, tag/date filters, saved filters and highlighted matches.
+- Pinned tasks and notes, note archive/unarchive, tag manager (rename/merge/delete).
+- Quick reschedule presets, duplicate task/note, clear-completed tasks.
+- Backup health reminder, recent searches, at-risk habit badges, text size and compact mode.
 - Weekly review with shareable image.
 - Export/import: full JSON, CSV bundle, AES-256-GCM encrypted `.lumi` file.
 - Notification actions: Done / Snooze 10 min (foreground + background).

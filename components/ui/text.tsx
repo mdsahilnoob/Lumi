@@ -3,6 +3,8 @@ import { Slot } from '@rn-primitives/slot';
 import { cva, type VariantProps } from 'class-variance-authority';
 import * as React from 'react';
 import { Platform, Text as RNText, type Role } from 'react-native';
+import { useAppearanceStore } from '@/app/store/appearanceStore';
+import { scaleFontSize } from '@/utils/textScale';
 
 const textVariants = cva(
   cn(
@@ -68,6 +70,7 @@ function Text({
   className,
   asChild = false,
   variant = 'default',
+  style,
   ...props
 }: React.ComponentProps<typeof RNText> &
   React.RefAttributes<typeof RNText> &
@@ -75,12 +78,16 @@ function Text({
     asChild?: boolean;
   }) {
   const textClass = React.useContext(TextClassContext);
+  const textScale = useAppearanceStore(state => state.textScale);
   const Component = asChild ? Slot : RNText;
+  const resolvedClassName = cn(textVariants({ variant }), textClass, className);
+  const scaledSize = scaleFontSize(resolvedClassName, textScale);
   return (
     <Component
-      className={cn(textVariants({ variant }), textClass, className)}
+      className={resolvedClassName}
       role={variant ? ROLE[variant] : undefined}
       aria-level={variant ? ARIA_LEVEL[variant] : undefined}
+      style={scaledSize ? [{ fontSize: scaledSize }, style] : style}
       {...props}
     />
   );

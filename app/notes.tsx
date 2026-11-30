@@ -1,7 +1,15 @@
 import React from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, RefreshControl, ScrollView, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { NotebookPen, ChevronRight, Tag } from '@/lib/icons';
+import {
+  Archive,
+  ArchiveRestore,
+  ChevronRight,
+  NotebookPen,
+  Pin,
+  PinOff,
+  Tag,
+} from '@/lib/icons';
 import { useMemoryStore } from './store/memoryStore';
 import InputContainer from './components/inputContainer';
 import { clientTools } from '@/utils/tools';
@@ -11,6 +19,8 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Text } from '@/components/ui/text';
 import { Button } from '@/components/ui/button';
 import { Icon } from '@/components/ui/icon';
+import { useAppearanceStore } from './store/appearanceStore';
+import { cn } from '@/lib/utils';
 
 export default function Notes() {
   const router = useRouter();
@@ -18,12 +28,22 @@ export default function Notes() {
   const [userResponse, setUserResponse] = React.useState('');
   const [isRecording, setIsRecording] = React.useState(false);
   const [refreshing, setRefreshing] = React.useState(false);
-  const { memories, refreshMemories } = useMemoryStore();
+  const [showArchived, setShowArchived] = React.useState(false);
+  const compact = useAppearanceStore(state => state.compactMode);
+  const { memories, refreshMemories, updateMemory } = useMemoryStore();
   const { tag } = useLocalSearchParams();
-  const filteredMemories = React.useMemo(
-    () => (tag ? memories.filter(memory => memory.tags.includes(tag as string)) : memories),
-    [memories, tag]
-  );
+  const filteredMemories = React.useMemo(() => {
+    const scoped = memories.filter(memory =>
+      showArchived ? memory.archived : !memory.archived
+    );
+    const tagged = tag
+      ? scoped.filter(memory => memory.tags.includes(tag as string))
+      : scoped;
+    return [...tagged].sort((a, b) => {
+      if (Boolean(a.pinned) !== Boolean(b.pinned)) return a.pinned ? -1 : 1;
+      return new Date(b.date).getTime() - new Date(a.date).getTime();
+    });
+  }, [memories, showArchived, tag]);
   const uniqueTags = React.useMemo(
     () => [...new Set(memories.flatMap(memory => memory.tags))],
     [memories]
@@ -69,6 +89,24 @@ export default function Notes() {
         className="flex-1"
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <View className="flex-1 px-5">
+          <View className="flex-row gap-2 pb-3">
+            <Button
+              size="sm"
+              variant={showArchived ? 'outline' : 'default'}
+              className="flex-1 rounded-full"
+              onPress={() => setShowArchived(false)}>
+              <Text>{t('notes.showActive')}</Text>
+            </Button>
+            <Button
+              size="sm"
+              variant={showArchived ? 'default' : 'outline'}
+              className="flex-1 rounded-full"
+              onPress={() => setShowArchived(true)}>
+              <Icon as={Archive} size={12} />
+              <Text>{t('notes.showArchived')}</Text>
+            </Button>
+          </View>
+
           {uniqueTags.length > 0 ? (
             <ScrollView
               horizontal
@@ -113,9 +151,9 @@ export default function Notes() {
             contentContainerStyle={{ gap: 10, paddingBottom: 16 }}>
             {filteredMemories.length === 0 ? (
               <EmptyState
-                icon={NotebookPen}
-                title={t('notes.emptyTitle')}
-                description={t('notes.emptyDescription')}
+                icon={showArchived ? Archive : NotebookPen}
+                title={showArchived ? t('notes.archivedEmpty') : t('notes.emptyTitle')}
+                description={showArchived ? undefined : t('notes.emptyDescription')}
               />
             ) : (
               filteredMemories.map(note => (
@@ -128,7 +166,7 @@ export default function Notes() {
                     })
                   }>
                   <Card className="rounded-2xl">
-                    <CardContent className="flex-row items-center gap-3 p-4">
+                    <CardContent className={cn('flex-row items-center gap-3', compact ? 'p-3' : 'p-4')}>
                       <View className="flex-1 gap-1">
                         <Text className="text-base font-medium">{note.title}</Text>
                         <Text className="text-sm text-muted-foreground" numberOfLines={1}>
@@ -144,6 +182,44 @@ export default function Notes() {
                           </View>
                         ) : null}
                       </View>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="size-8 rounded-full"
+                        accessibilityLabel={
+                          note.pinned
+                            ? t('notes.unpin', { title: note.title })
+                            : t('notes.pin', { title: note.title })
+                        }
+                        onPress={event => {
+                          event.stopPropagation();
+                          updateMemory(note.id, { pinned: !note.pinned });
+                        }}>
+                        <Icon
+                          as={note.pinned ? PinOff : Pin}
+                          size={14}
+                          className={note.pinned ? 'text-foreground' : 'text-muted-foreground'}
+                        />
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="size-8 rounded-full"
+                        accessibilityLabel={
+                          note.archived
+                            ? t('notes.unarchive', { title: note.title })
+                            : t('notes.archive', { title: note.title })
+                        }
+                        onPress={event => {
+                          event.stopPropagation();
+                          updateMemory(note.id, { archived: !note.archived });
+                        }}>
+                        <Icon
+                          as={note.archived ? ArchiveRestore : Archive}
+                          size={14}
+                          className="text-muted-foreground"
+                        />
+                      </Button>
                       <Icon as={ChevronRight} size={18} className="text-muted-foreground" />
                     </CardContent>
                   </Card>

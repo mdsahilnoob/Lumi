@@ -67,13 +67,14 @@ known defects listed in §8 remain documented and ticketed.
 | Hooks | `__tests__/hooks/*.test.tsx` | `useTheme`, `useVoiceRecognition` permissions/events |
 | Components | `__tests__/components/*.test.tsx` | all shared components, including gestures, calendar, charts, modal, highlighted text |
 | Screens | `__tests__/screens/routes.test.tsx` | smoke tests for 17 routes (onboarding branch covered separately, search/weekly/backup/quick-capture included) |
-| Search & tags | `__tests__/utils/search.test.ts`, `__tests__/screens/search.test.tsx`, `__tests__/screens/tasks-tags.test.tsx`, `__tests__/store/searchFilterStore.test.ts` | tag parsing, date ranges, matching, saved filters, task-tag filtering |
+| Search & tags | `__tests__/utils/search.test.ts`, `__tests__/screens/search.test.tsx`, `__tests__/screens/tasks-tags.test.tsx`, `__tests__/screens/notes-pin.test.tsx`, `__tests__/store/searchFilterStore.test.ts` | tag parsing, date ranges, matching, saved filters, task pin/filter, note pin/archive |
+| Appearance & health | `__tests__/utils/textScale.test.ts`, `__tests__/utils/backupHealth.test.ts`, `__tests__/utils/habitInsights.test.ts`, `__tests__/store/recentSearchStore.test.ts` | text scaling, backup age/reminders, habit risk, recent searches |
 | Backup & restore | `__tests__/utils/exportImport.test.ts` | JSON/CSV export, AES encryption, restore, notification rescheduling |
 | Notification actions | `__tests__/utils/notificationActions.test.ts` | Done / Snooze 10 min handling |
 | Localization | `__tests__/utils/i18n.test.ts`, `__tests__/screens/localization.test.tsx` | English/Hindi strings, interpolation, Hindi screen rendering |
 | Home-screen widget | `__tests__/utils/widgetData.test.ts`, `__tests__/config/widget.test.ts` | snapshot data, plugin config, generated Android provider |
 
-Current run: **46 suites / 344 tests**. Statement coverage: **57%+** (run
+Current run: **54 suites / 377 tests**. Statement coverage: **62%+** (run
 `npm run test:ci` for the exact table). The remaining uncovered code is native
 shell/config and UI branches that require a device.
 

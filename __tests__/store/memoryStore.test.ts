@@ -120,6 +120,19 @@ describe('useMemoryStore.updateMemory', () => {
 
     expect(tools.updateMemory).toHaveBeenCalledWith({ id: '3', title: 'x' });
   });
+
+  it('keeps the note date when only pinning or archiving', async () => {
+    useMemoryStore.setState({
+      memories: [{ ...dbMemory(1), type: 'memory' }],
+    });
+    tools.updateMemory.mockResolvedValue({ success: true });
+
+    await useMemoryStore.getState().updateMemory(1, { pinned: true, archived: true });
+
+    const [memory] = useMemoryStore.getState().memories;
+    expect(memory.date).toBe('2026-03-01T10:00:00.000Z');
+    expect(memory).toEqual(expect.objectContaining({ pinned: true, archived: true }));
+  });
 });
 
 describe('useMemoryStore.deleteMemory', () => {

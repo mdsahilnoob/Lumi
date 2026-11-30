@@ -6,6 +6,8 @@ import {
   matchesTags,
   normalizeTag,
   parseTagInput,
+  removeTag,
+  replaceTag,
   splitHighlight,
   taskSearchDate,
   uniqueTags,
@@ -37,6 +39,12 @@ describe('tag helpers', () => {
     expect(matchesTags(['work'], ['urgent', 'work'])).toBe(true);
     expect(matchesTags(['personal'], ['work'])).toBe(false);
     expect(matchesTags(undefined, ['work'])).toBe(false);
+  });
+
+  it('renames, merges and removes tags without duplicates', () => {
+    expect(replaceTag(['work', 'old'], 'old', 'new')).toEqual(['new', 'work']);
+    expect(replaceTag(['work', 'old'], 'old', 'work')).toEqual(['work']);
+    expect(removeTag(['work', 'personal'], 'WORK')).toEqual(['personal']);
   });
 });
 

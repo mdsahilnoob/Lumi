@@ -104,6 +104,7 @@ const tasksCsv = (tasks: any[]) =>
       'created_at',
       'completed_at',
       'tags',
+      'pinned',
     ],
     tasks.map(task => [
       task.id,
@@ -115,12 +116,13 @@ const tasksCsv = (tasks: any[]) =>
       task.created_at,
       task.completed_at,
       (task.tags ?? []).join('|'),
+      task.pinned ? 'true' : 'false',
     ])
   );
 
 const memoriesCsv = (memories: any[]) =>
   toCsv(
-    ['id', 'title', 'content', 'date', 'tags', 'created_at'],
+    ['id', 'title', 'content', 'date', 'tags', 'created_at', 'pinned', 'archived'],
     memories.map(memory => [
       memory.id,
       memory.title,
@@ -128,6 +130,8 @@ const memoriesCsv = (memories: any[]) =>
       memory.date,
       (memory.tags ?? []).join('|'),
       memory.created_at,
+      memory.pinned ? 'true' : 'false',
+      memory.archived ? 'true' : 'false',
     ])
   );
 

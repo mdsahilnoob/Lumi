@@ -33,6 +33,9 @@ import { useMemoryStore } from './store/memoryStore';
 import { useHabitStore } from './store/habitStore';
 import { useReflectionStore } from './store/reflectionStore';
 import { useSearchFilterStore } from './store/searchFilterStore';
+import { useRecentSearchStore } from './store/recentSearchStore';
+import { useAppearanceStore } from './store/appearanceStore';
+import { cn } from '@/lib/utils';
 import { DateTime } from 'luxon';
 import { useTranslation, type TranslationKey } from '@/utils/i18n';
 import {
@@ -74,6 +77,8 @@ export default function SearchScreen() {
   const [showSaveDialog, setShowSaveDialog] = React.useState(false);
   const [filterName, setFilterName] = React.useState('');
   const { savedFilters, saveFilter, deleteFilter } = useSearchFilterStore();
+  const { searches, addSearch, clearSearches } = useRecentSearchStore();
+  const compact = useAppearanceStore(state => state.compactMode);
   const { tasks, refreshTasks } = useTaskStore();
   const { memories, refreshMemories } = useMemoryStore();
   const { habits, refreshHabits } = useHabitStore();
@@ -121,6 +126,7 @@ export default function SearchScreen() {
       shouldSearch
         ? memories.filter(
             memory =>
+              !memory.archived &&
               matchesSearchTerm(
                 [memory.title, memory.content, ...memory.tags],
                 rawTerm
@@ -195,6 +201,7 @@ export default function SearchScreen() {
     setFilter(saved.scope);
     setSelectedTags(saved.tags);
     setDateRange(saved.dateRange);
+    if (saved.query) addSearch(saved.query);
   };
 
   const renderTagChips = (tags: string[] | undefined) =>
@@ -220,6 +227,8 @@ export default function SearchScreen() {
               onChangeText={setQuery}
               placeholder={t('search.placeholder')}
               autoFocus
+              returnKeyType="search"
+              onSubmitEditing={event => addSearch(event.nativeEvent.text || rawTerm)}
             />
           </View>
           <Button
@@ -338,11 +347,47 @@ export default function SearchScreen() {
           keyboardShouldPersistTaps="handled"
           contentContainerStyle={{ gap: 10, paddingBottom: 24 }}>
           {!shouldSearch ? (
-            <EmptyState
-              icon={SearchIcon}
-              title={t('search.everythingTitle')}
-              description={t('search.everythingDescription')}
-            />
+            <>
+              {searches.length > 0 ? (
+                <View className="gap-2">
+                  <View className="flex-row items-center justify-between">
+                    <Text className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">
+                      {t('search.recent')}
+                    </Text>
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      className="h-7 rounded-full px-2"
+                      onPress={clearSearches}>
+                      <Text className="text-xs text-muted-foreground">
+                        {t('search.clearRecent')}
+                      </Text>
+                    </Button>
+                  </View>
+                  <ScrollView
+                    horizontal
+                    showsHorizontalScrollIndicator={false}
+                    style={{ flexGrow: 0 }}
+                    contentContainerStyle={{ gap: 8 }}>
+                    {searches.map(recent => (
+                      <Button
+                        key={recent}
+                        size="sm"
+                        variant="outline"
+                        className="h-8 rounded-full px-3"
+                        onPress={() => setQuery(recent)}>
+                        <Text>{recent}</Text>
+                      </Button>
+                    ))}
+                  </ScrollView>
+                </View>
+              ) : null}
+              <EmptyState
+                icon={SearchIcon}
+                title={t('search.everythingTitle')}
+                description={t('search.everythingDescription')}
+              />
+            </>
           ) : total === 0 ? (
             <EmptyState
               icon={SearchIcon}
@@ -361,9 +406,18 @@ export default function SearchScreen() {
                     {t('nav.tasks')}
                   </Text>
                   {taskResults.map(task => (
-                    <Pressable key={`task-${task.id}`} onPress={() => router.push('/tasks')}>
+                    <Pressable
+                      key={`task-${task.id}`}
+                      onPress={() => {
+                        addSearch(rawTerm);
+                        router.push('/tasks');
+                      }}>
                       <Card className="rounded-2xl">
-                        <CardContent className="flex-row items-center gap-3 p-4">
+                        <CardContent
+                          className={cn(
+                            'flex-row items-center gap-3',
+                            compact ? 'p-3' : 'p-4'
+                          )}>
                           <Icon as={ListTodo} size={18} className="text-muted-foreground" />
                           <View className="flex-1">
                             <HighlightedText
@@ -402,14 +456,19 @@ export default function SearchScreen() {
                   {noteResults.map(note => (
                     <Pressable
                       key={`note-${note.id}`}
-                      onPress={() =>
+                      onPress={() => {
+                        addSearch(rawTerm);
                         router.push({
                           pathname: '/details',
                           params: { item: JSON.stringify(note) },
-                        })
-                      }>
+                        });
+                      }}>
                       <Card className="rounded-2xl">
-                        <CardContent className="flex-row items-center gap-3 p-4">
+                        <CardContent
+                          className={cn(
+                            'flex-row items-center gap-3',
+                            compact ? 'p-3' : 'p-4'
+                          )}>
                           <Icon as={NotebookPen} size={18} className="text-muted-foreground" />
                           <View className="flex-1">
                             <HighlightedText
@@ -441,14 +500,19 @@ export default function SearchScreen() {
                   {habitResults.map(habit => (
                     <Pressable
                       key={`habit-${habit.id}`}
-                      onPress={() =>
+                      onPress={() => {
+                        addSearch(rawTerm);
                         router.push({
                           pathname: '/habit/[id]',
                           params: { id: String(habit.id) },
-                        })
-                      }>
+                        });
+                      }}>
                       <Card className="rounded-2xl">
-                        <CardContent className="flex-row items-center gap-3 p-4">
+                        <CardContent
+                          className={cn(
+                            'flex-row items-center gap-3',
+                            compact ? 'p-3' : 'p-4'
+                          )}>
                           <Icon as={Flame} size={18} className="text-muted-foreground" />
                           <HighlightedText
                             text={habit.title}
@@ -472,14 +536,19 @@ export default function SearchScreen() {
                   {reflectionResults.map(reflection => (
                     <Pressable
                       key={`reflection-${reflection.id}`}
-                      onPress={() =>
+                      onPress={() => {
+                        addSearch(rawTerm);
                         router.push({
                           pathname: '/reflection/[id]',
                           params: { id: String(reflection.id) },
-                        })
-                      }>
+                        });
+                      }}>
                       <Card className="rounded-2xl">
-                        <CardContent className="flex-row items-center gap-3 p-4">
+                        <CardContent
+                          className={cn(
+                            'flex-row items-center gap-3',
+                            compact ? 'p-3' : 'p-4'
+                          )}>
                           <Icon as={BookOpen} size={18} className="text-muted-foreground" />
                           <View className="flex-1">
                             <Text className="text-xs text-muted-foreground">

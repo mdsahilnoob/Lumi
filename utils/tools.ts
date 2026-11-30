@@ -557,6 +557,39 @@ const clientTools = {
     }
   },
 
+  clearCompletedTasks: async () => {
+    try {
+      const count = await db.deleteCompletedTasks();
+      return { success: true, count };
+    } catch (error) {
+      console.error('Error clearing completed tasks:', error);
+      return { success: false, error: 'Failed to clear completed tasks.' };
+    }
+  },
+
+  duplicateTask: async ({ id }: { id: number }) => {
+    try {
+      const tasks = await db.getAllTasks();
+      const task = tasks.find(item => item.id === id);
+      if (!task) {
+        return { success: false, error: 'Task not found.' };
+      }
+      const { id: _id, created_at: _createdAt, ...rest } = task;
+      const copy = await db.addTask({
+        ...rest,
+        title: `${task.title} (copy)`,
+        status: 'todo',
+        completed_at: null,
+        reminder_date: null,
+        pinned: false,
+      });
+      return { success: true, task: copy };
+    } catch (error) {
+      console.error('Error duplicating task:', error);
+      return { success: false, error: 'Failed to duplicate task.' };
+    }
+  },
+
   updateTask: async ({ id, ...updates }: { id: number } & Partial<Omit<Task, 'id'>>) => {
     try {
       // Get the current task to check for notification changes
@@ -633,6 +666,8 @@ const clientTools = {
           completed_at: null,
           recurrence: task.recurrence,
           recurrence_interval: task.recurrence_interval ?? null,
+          tags: task.tags ?? [],
+          pinned: false,
         });
 
         if (nextTask?.id) {
@@ -721,6 +756,28 @@ const clientTools = {
     } catch (error) {
       console.error('Error deleting memory:', error);
       return { success: false, error: 'Failed to delete memory.' };
+    }
+  },
+
+  duplicateMemory: async ({ id }: { id: number }) => {
+    try {
+      const memories = await db.getAllMemories();
+      const memory = memories.find(item => item.id === id);
+      if (!memory) {
+        return { success: false, error: 'Note not found.' };
+      }
+      const copy = await db.addMemory({
+        title: `${memory.title} (copy)`,
+        content: memory.content,
+        date: new Date().toISOString(),
+        tags: memory.tags,
+        pinned: false,
+        archived: false,
+      });
+      return { success: true, id: copy.id };
+    } catch (error) {
+      console.error('Error duplicating note:', error);
+      return { success: false, error: 'Failed to duplicate note.' };
     }
   },
 

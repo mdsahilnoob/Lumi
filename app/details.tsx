@@ -11,7 +11,7 @@ import {
   TextInput,
 } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { ArrowLeft, Trash2 } from '@/lib/icons';
+import { Archive, ArchiveRestore, ArrowLeft, Copy, Pin, PinOff, Trash2 } from '@/lib/icons';
 import { useMemoryStore } from './store/memoryStore';
 import { Screen, ScreenHeader } from '@/components/app/screen';
 import { IconButton } from '@/components/app/icon-button';
@@ -29,10 +29,12 @@ const DetailsPage = () => {
   const { item: itemString } = useLocalSearchParams();
   const item = JSON.parse(itemString as string);
   const [isLoading, setIsLoading] = React.useState<boolean>(false);
-  const { updateMemory, deleteMemory } = useMemoryStore();
+  const { updateMemory, deleteMemory, duplicateMemory } = useMemoryStore();
   const [title, setTitle] = React.useState<string>(item.title);
   const [textContent, setTextContent] = React.useState<string>(item.content);
   const [tags, setTags] = React.useState<string>(item.tags?.join(', ') || '');
+  const [pinned, setPinned] = React.useState<boolean>(Boolean(item.pinned));
+  const [archived, setArchived] = React.useState<boolean>(Boolean(item.archived));
   const [isEditing, setIsEditing] = React.useState<boolean>(false);
   const scrollViewRef = React.useRef<React.ComponentRef<typeof ScrollView>>(null);
   const saveTimeoutRef = useRef<NodeJS.Timeout | undefined>(undefined);
@@ -60,6 +62,23 @@ const DetailsPage = () => {
 
   const handleDelete = async () => {
     await deleteMemory(item.id);
+    router.back();
+  };
+
+  const handleTogglePinned = async () => {
+    const next = !pinned;
+    setPinned(next);
+    await updateMemory(item.id, { pinned: next });
+  };
+
+  const handleToggleArchived = async () => {
+    const next = !archived;
+    setArchived(next);
+    await updateMemory(item.id, { archived: next });
+  };
+
+  const handleDuplicate = async () => {
+    await duplicateMemory(item.id);
     router.back();
   };
 
@@ -113,10 +132,33 @@ const DetailsPage = () => {
     <Screen>
       <ScreenHeader
         title={t('nav.note')}
-        left={<IconButton icon={ArrowLeft} label="Back" onPress={() => router.back()} />}
+        left={<IconButton icon={ArrowLeft} label={t('common.back')} onPress={() => router.back()} />}
         right={
           <>
             {isLoading ? <ActivityIndicator size="small" /> : null}
+            <IconButton
+              icon={pinned ? PinOff : Pin}
+              label={
+                pinned
+                  ? t('notes.unpin', { title })
+                  : t('notes.pin', { title })
+              }
+              onPress={handleTogglePinned}
+            />
+            <IconButton
+              icon={archived ? ArchiveRestore : Archive}
+              label={
+                archived
+                  ? t('notes.unarchive', { title })
+                  : t('notes.archive', { title })
+              }
+              onPress={handleToggleArchived}
+            />
+            <IconButton
+              icon={Copy}
+              label={t('notes.duplicate')}
+              onPress={handleDuplicate}
+            />
             <IconButton icon={Trash2} label="Delete note" onPress={handleDelete} />
           </>
         }

@@ -43,6 +43,7 @@ import SearchScreen from '@/app/search';
 import WeeklyReviewScreen from '@/app/weekly-review';
 import BackupScreen from '@/app/backup';
 import QuickCaptureScreen from '@/app/quick-capture';
+import TagsScreen from '@/app/tags';
 
 import { useUserStore } from '@/app/store/userStore';
 import { useTaskStore } from '@/app/store/taskStore';
@@ -116,9 +117,12 @@ describe('route smoke tests', () => {
   });
 
   it('renders the settings screen', async () => {
-    const { toJSON } = await render(wrap(<SettingsScreen />));
+    const { getByText } = await render(wrap(<SettingsScreen />));
 
-    expect(toJSON()).toBeTruthy();
+    expect(getByText('Settings')).toBeTruthy();
+    expect(getByText('Text size')).toBeTruthy();
+    expect(getByText('Compact mode')).toBeTruthy();
+    expect(getByText('Manage tags')).toBeTruthy();
   });
 
   it('renders task history', async () => {
@@ -196,6 +200,7 @@ describe('route smoke tests', () => {
     const { getByText } = await render(wrap(<BackupScreen />));
 
     expect(getByText('Backup & restore')).toBeTruthy();
+    expect(getByText('Backup health')).toBeTruthy();
     expect(getByText('Export JSON')).toBeTruthy();
     expect(getByText('Import backup')).toBeTruthy();
   });
@@ -205,5 +210,12 @@ describe('route smoke tests', () => {
 
     expect(getByText('Quick capture')).toBeTruthy();
     expect(getByPlaceholderText('Call mom tomorrow at 5pm')).toBeTruthy();
+  });
+
+  it('renders the tag manager', async () => {
+    const { getByText } = await render(wrap(<TagsScreen />));
+
+    expect(getByText('Tags')).toBeTruthy();
+    expect(getByText('No tags yet')).toBeTruthy();
   });
 });

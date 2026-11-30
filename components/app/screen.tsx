@@ -5,6 +5,7 @@ import { Text } from '@/components/ui/text';
 import { Icon } from '@/components/ui/icon';
 import type { LucideIcon } from 'lucide-react-native';
 import { cn } from '@/lib/utils';
+import { useAppearanceStore } from '@/app/store/appearanceStore';
 
 export function Screen({
   children,
@@ -39,8 +40,14 @@ export function ScreenHeader({
   right?: React.ReactNode;
   className?: string;
 }) {
+  const compact = useAppearanceStore(state => state.compactMode);
   return (
-    <View className={cn('flex-row items-center justify-between gap-3 px-5 pb-4 pt-3', className)}>
+    <View
+      className={cn(
+        'flex-row items-center justify-between gap-3 px-5 pb-4 pt-3',
+        compact && 'pb-3 pt-2',
+        className
+      )}>
       <View className="flex-1 flex-row items-center gap-3">
         {left}
         <View className="flex-1">
@@ -62,10 +69,12 @@ export function SectionTitle({
   children: React.ReactNode;
   className?: string;
 }) {
+  const compact = useAppearanceStore(state => state.compactMode);
   return (
     <Text
       className={cn(
         'mb-2 mt-6 px-1 text-xs font-semibold uppercase tracking-widest text-muted-foreground',
+        compact && 'mt-4',
         className
       )}>
       {children}

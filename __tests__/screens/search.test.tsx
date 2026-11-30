@@ -24,6 +24,7 @@ import { useMemoryStore } from '@/app/store/memoryStore';
 import { useHabitStore } from '@/app/store/habitStore';
 import { useReflectionStore } from '@/app/store/reflectionStore';
 import { useSearchFilterStore } from '@/app/store/searchFilterStore';
+import { useRecentSearchStore } from '@/app/store/recentSearchStore';
 import type { Task } from '@/utils/database';
 
 const wrap = (element: React.ReactElement) =>
@@ -85,6 +86,7 @@ beforeEach(() => {
     refreshReflections: jest.fn(async () => undefined),
   });
   useSearchFilterStore.setState({ savedFilters: [] });
+  useRecentSearchStore.setState({ searches: [] });
 });
 
 describe('search filters', () => {
@@ -137,5 +139,17 @@ describe('search filters', () => {
 
     expect(await findByText('Buy milk')).toBeTruthy();
     expect(queryByText('Work report')).toBeNull();
+  });
+
+  it('records submitted searches and offers them when the query is cleared', async () => {
+    const { getByPlaceholderText, findByText } = await render(wrap(<SearchScreen />));
+
+    const input = getByPlaceholderText('Search tasks, notes, habits, reflections…');
+    fireEvent.changeText(input, 'report');
+    fireEvent(input, 'submitEditing', { nativeEvent: { text: 'report' } });
+    fireEvent.changeText(input, '');
+
+    expect(await findByText('Recent searches')).toBeTruthy();
+    expect(useRecentSearchStore.getState().searches).toEqual(['report']);
   });
 });

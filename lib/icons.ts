@@ -20,6 +20,7 @@ export { default as ChevronUp } from 'lucide-react-native/icons/chevron-up';
 export { default as ChevronsUpDown } from 'lucide-react-native/icons/chevrons-up-down';
 export { default as Circle } from 'lucide-react-native/icons/circle';
 export { default as CircleAlert } from 'lucide-react-native/icons/circle-alert';
+export { default as Copy } from 'lucide-react-native/icons/copy';
 export { default as CircleMinus } from 'lucide-react-native/icons/circle-minus';
 export { default as CirclePlus } from 'lucide-react-native/icons/circle-plus';
 export { default as Clock } from 'lucide-react-native/icons/clock';
@@ -42,6 +43,8 @@ export { default as MoreVertical } from 'lucide-react-native/icons/more-vertical
 export { default as NotebookPen } from 'lucide-react-native/icons/notebook-pen';
 export { default as Pause } from 'lucide-react-native/icons/pause';
 export { default as Pencil } from 'lucide-react-native/icons/pencil';
+export { default as Pin } from 'lucide-react-native/icons/pin';
+export { default as PinOff } from 'lucide-react-native/icons/pin-off';
 export { default as Play } from 'lucide-react-native/icons/play';
 export { default as Plus } from 'lucide-react-native/icons/plus';
 export { default as RefreshCw } from 'lucide-react-native/icons/refresh-cw';

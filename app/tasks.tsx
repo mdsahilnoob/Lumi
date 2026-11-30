@@ -9,7 +9,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { DateTime } from 'luxon';
-import { ArrowLeft, BarChart3, Check, Pencil, Repeat, Tag, Trash2 } from '@/lib/icons';
+import { ArrowLeft, BarChart3, Check, Clock, Copy, Pencil, Pin, PinOff, Repeat, Tag, Trash2 } from '@/lib/icons';
 import { useTaskStore } from './store/taskStore';
 import { useRecurringStore } from './store/recurringStore';
 import { formatDate } from '@/utils/commons';
@@ -25,6 +25,8 @@ import { Switch } from '@/components/ui/switch';
 import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
 import { Icon } from '@/components/ui/icon';
+import { cn } from '@/lib/utils';
+import { useAppearanceStore } from './store/appearanceStore';
 import {
   Dialog,
   DialogContent,
@@ -36,6 +38,7 @@ import {
 import type { Task, RecurringReminder } from '@/utils/database';
 import { useTranslation, type TranslationKey } from '@/utils/i18n';
 import { parseTagInput, normalizeTag, uniqueTags } from '@/utils/search';
+import { rescheduleTarget, type ReschedulePreset } from '@/utils/taskReschedule';
 
 type TaskItem = Task & { type?: 'task' };
 type TaskRecurrence = NonNullable<Task['recurrence']>;
@@ -158,20 +161,25 @@ function TaskRow({
   onToggle,
   onEdit,
   onDelete,
+  onPin,
+  onReschedule,
 }: {
   task: TaskItem;
   onToggle: (id: number, status: 'todo' | 'done') => void;
   onEdit: (task: TaskItem) => void;
   onDelete: (id: number) => void;
+  onPin: (task: TaskItem) => void;
+  onReschedule: (task: TaskItem) => void;
 }) {
   const { t } = useTranslation();
+  const compact = useAppearanceStore(state => state.compactMode);
   const done = task.status === 'done';
   const id = task.id;
   const dateLabel = formatDate(task.due_date || task.reminder_date || '');
   const recurrenceLabel = getRecurrenceLabel(t, task.recurrence, task.recurrence_interval);
 
   return (
-    <View className="flex-row items-start gap-3 p-4">
+    <View className={cn('flex-row items-start gap-3', compact ? 'p-3' : 'p-4')}>
       <View className="pt-0.5">
         <Switch
           testID={`toggle-item-${id}`}
@@ -223,6 +231,30 @@ function TaskRow({
           variant="ghost"
           size="icon"
           className="h-8 w-8 rounded-full"
+          accessibilityLabel={
+            task.pinned
+              ? t('tasks.unpin', { title: task.title })
+              : t('tasks.pin', { title: task.title })
+          }
+          onPress={() => onPin(task)}>
+          <Icon
+            as={task.pinned ? PinOff : Pin}
+            size={15}
+            className={task.pinned ? 'text-foreground' : 'text-muted-foreground'}
+          />
+        </Button>
+        <Button
+          variant="ghost"
+          size="icon"
+          className="h-8 w-8 rounded-full"
+          accessibilityLabel={t('tasks.reschedule', { title: task.title })}
+          onPress={() => onReschedule(task)}>
+          <Icon as={Clock} size={15} className="text-muted-foreground" />
+        </Button>
+        <Button
+          variant="ghost"
+          size="icon"
+          className="h-8 w-8 rounded-full"
           accessibilityLabel={t('tasks.editItem', { title: task.title })}
           onPress={() => onEdit(task)}>
           <Icon as={Pencil} size={16} className="text-muted-foreground" />
@@ -255,10 +287,11 @@ function RecurringRow({
   onDelete: (id: number) => void | Promise<void>;
 }) {
   const { t } = useTranslation();
+  const compact = useAppearanceStore(state => state.compactMode);
   const id = reminder.id;
 
   return (
-    <View className="flex-row items-center gap-3 p-4">
+    <View className={cn('flex-row items-center gap-3', compact ? 'p-3' : 'p-4')}>
       <View className="rounded-full bg-muted p-2">
         <Icon as={Repeat} size={14} className="text-muted-foreground" />
       </View>
@@ -318,7 +351,7 @@ export default function Tasks() {
   const [userResponse, setUserResponse] = React.useState('');
   const [isRecording, setIsRecording] = React.useState(false);
   const [refreshing, setRefreshing] = React.useState(false);
-  const { tasks, updateTask, refreshTasks, deleteTask, addTask, error, clearError } =
+  const { tasks, updateTask, refreshTasks, deleteTask, addTask, duplicateTask, error, clearError } =
     useTaskStore();
   const {
     reminders: recurringReminders,
@@ -340,6 +373,7 @@ export default function Tasks() {
   const [newTaskRecurrence, setNewTaskRecurrence] = React.useState<RepeatValue>('none');
   const [newTaskInterval, setNewTaskInterval] = React.useState('1');
   const [selectedTag, setSelectedTag] = React.useState<string | null>(null);
+  const [rescheduleTaskId, setRescheduleTaskId] = React.useState<number | null>(null);
   const [recurringSkipState, setRecurringSkipState] = React.useState<
     Record<number, { checked: boolean; originalNext: string }>
   >({});
@@ -356,6 +390,10 @@ export default function Tasks() {
           )
         : tasks,
     [tasks, selectedTag]
+  );
+  const pinnedTasks = React.useMemo(
+    () => visibleTasks.filter(task => task.pinned),
+    [visibleTasks]
   );
   const visibleReminders = selectedTag ? [] : recurringReminders;
 
@@ -399,6 +437,7 @@ export default function Tasks() {
       const today = DateTime.now().startOf('day');
 
       visibleTasks.forEach(task => {
+        if (task.pinned) return;
         const taskDateStr = task.due_date || task.reminder_date;
         let groupKey = 'No Date';
 
@@ -529,6 +568,27 @@ export default function Tasks() {
     }
   };
 
+  const handleTaskPin = async (task: TaskItem) => {
+    if (task.id === undefined) return;
+    await handleTaskUpdate(task.id, { pinned: !task.pinned });
+    setShouldRegroup(true);
+  };
+
+  const applyReschedule = async (preset: ReschedulePreset | 'clear') => {
+    const id = rescheduleTaskId;
+    if (id === null) return;
+
+    if (preset === 'clear') {
+      await handleTaskUpdate(id, { due_date: null, reminder_date: null });
+    } else {
+      const iso = rescheduleTarget(preset).toISO();
+      await handleTaskUpdate(id, { due_date: iso, reminder_date: iso });
+    }
+
+    setRescheduleTaskId(null);
+    setShouldRegroup(true);
+  };
+
   const handleEditStart = (task: TaskItem) => {
     if (task.id === undefined) return;
     setEditingTaskId(task.id);
@@ -566,6 +626,14 @@ export default function Tasks() {
 
     await handleTaskUpdate(id, updates);
     handleEditEnd();
+  };
+
+  const handleDuplicate = async () => {
+    const id = editingTaskId;
+    if (id === null) return;
+    await duplicateTask(id);
+    handleEditEnd();
+    setShouldRegroup(true);
   };
 
   // Build a map of section keys to their actual dates for proper sorting
@@ -745,6 +813,29 @@ export default function Tasks() {
               </Card>
             ) : null}
 
+            {pinnedTasks.length > 0 ? (
+              <View>
+                <SectionHeader title={t('tasks.pinned')} count={pinnedTasks.length} />
+                <Card className="gap-0 rounded-2xl py-0">
+                  <CardContent className="p-0">
+                    {pinnedTasks.map((task, index) => (
+                      <React.Fragment key={`pinned-${task.id}`}>
+                        {index > 0 ? <Separator /> : null}
+                        <TaskRow
+                          task={task}
+                          onToggle={handleTaskToggle}
+                          onEdit={handleEditStart}
+                          onDelete={handleTaskDelete}
+                          onPin={handleTaskPin}
+                          onReschedule={current => setRescheduleTaskId(current.id ?? null)}
+                        />
+                      </React.Fragment>
+                    ))}
+                  </CardContent>
+                </Card>
+              </View>
+            ) : null}
+
             {sortedSections.map((sectionKey, sectionIndex) => {
               const sectionTasks = groupedTasks[sectionKey] ?? [];
               if (sectionTasks.length === 0) return null;
@@ -767,6 +858,8 @@ export default function Tasks() {
                               onToggle={handleTaskToggle}
                               onEdit={handleEditStart}
                               onDelete={handleTaskDelete}
+                              onPin={handleTaskPin}
+                              onReschedule={current => setRescheduleTaskId(current.id ?? null)}
                             />
                           </React.Fragment>
                         );
@@ -898,6 +991,10 @@ export default function Tasks() {
           />
 
           <DialogFooter>
+            <Button variant="outline" onPress={handleDuplicate}>
+              <Icon as={Copy} size={14} />
+              <Text>{t('tasks.duplicate')}</Text>
+            </Button>
             <Button variant="outline" onPress={handleEditEnd}>
               <Text>{t('common.cancel')}</Text>
             </Button>
@@ -905,6 +1002,32 @@ export default function Tasks() {
               <Text>{t('common.save')}</Text>
             </Button>
           </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog
+        open={rescheduleTaskId !== null}
+        onOpenChange={open => {
+          if (!open) setRescheduleTaskId(null);
+        }}>
+        <DialogContent className="rounded-2xl">
+          <DialogHeader>
+            <DialogTitle>{t('tasks.rescheduleTitle')}</DialogTitle>
+          </DialogHeader>
+          <View className="gap-2">
+            <Button variant="outline" onPress={() => applyReschedule('tonight')}>
+              <Text>{t('tasks.tonight')}</Text>
+            </Button>
+            <Button variant="outline" onPress={() => applyReschedule('tomorrow')}>
+              <Text>{t('tasks.tomorrowMorning')}</Text>
+            </Button>
+            <Button variant="outline" onPress={() => applyReschedule('nextWeek')}>
+              <Text>{t('tasks.nextWeek')}</Text>
+            </Button>
+            <Button variant="ghost" onPress={() => applyReschedule('clear')}>
+              <Text className="text-destructive">{t('tasks.clearDate')}</Text>
+            </Button>
+          </View>
         </DialogContent>
       </Dialog>
     </Screen>

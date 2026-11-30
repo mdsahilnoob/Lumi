@@ -4,6 +4,7 @@ jest.mock('@/utils/database', () => {
     addTask: jest.fn(),
     updateTask: jest.fn(),
     deleteTask: jest.fn(),
+    deleteCompletedTasks: jest.fn(),
     getTaskHistory: jest.fn(),
     getAllMemories: jest.fn(),
     addMemory: jest.fn(),
@@ -223,6 +224,59 @@ describe('task tools', () => {
     expect(result.success).toBe(false);
     expect(result.error).toMatch(/permission/i);
     expect(db.addTask).not.toHaveBeenCalled();
+  });
+
+  it('duplicates a task without carrying over its reminder or pin', async () => {
+    db.getAllTasks.mockResolvedValue([
+      task({
+        id: 1,
+        title: 'Call mom',
+        tags: ['family'],
+        pinned: true,
+        reminder_date: '2026-03-05T09:00:00.000+05:30',
+      }),
+    ]);
+    db.addTask.mockImplementation(async (data: any) => ({ ...data, id: 2 }));
+
+    const result = await clientTools.duplicateTask({ id: 1 });
+
+    expect(result.success).toBe(true);
+    expect(db.addTask).toHaveBeenCalledWith(
+      expect.objectContaining({
+        title: 'Call mom (copy)',
+        status: 'todo',
+        reminder_date: null,
+        pinned: false,
+        tags: ['family'],
+      })
+    );
+  });
+
+  it('clears completed tasks through the database', async () => {
+    db.deleteCompletedTasks.mockResolvedValue(3);
+
+    const result = await clientTools.clearCompletedTasks();
+
+    expect(result).toEqual({ success: true, count: 3 });
+  });
+
+  it('duplicates a note with its tags but without pin/archive flags', async () => {
+    db.getAllMemories.mockResolvedValue([
+      memory({ id: 1, title: 'Plan', tags: ['work'], pinned: true, archived: true }),
+    ]);
+    db.addMemory.mockResolvedValue(memory({ id: 2, title: 'Plan (copy)' }));
+
+    const result = await clientTools.duplicateMemory({ id: 1 });
+
+    expect(result.success).toBe(true);
+    expect(db.addMemory).toHaveBeenCalledWith(
+      expect.objectContaining({
+        title: 'Plan (copy)',
+        tags: ['work'],
+        pinned: false,
+        archived: false,
+      })
+    );
   });
 
   it('cancels pending notifications when a reminder task is completed', async () => {

@@ -34,6 +34,17 @@ export const extractInlineTags = (input: string): { text: string; tags: string[]
 export const uniqueTags = (tags: string[]): string[] =>
   [...new Set(tags.map(normalizeTag).filter(Boolean))].sort((a, b) => a.localeCompare(b));
 
+export const replaceTag = (tags: string[], from: string, to: string): string[] => {
+  const target = normalizeTag(from);
+  const replacement = normalizeTag(to);
+  return uniqueTags(tags.map(tag => (normalizeTag(tag) === target ? replacement : tag)));
+};
+
+export const removeTag = (tags: string[], tag: string): string[] => {
+  const target = normalizeTag(tag);
+  return uniqueTags(tags.filter(item => normalizeTag(item) !== target));
+};
+
 export const escapeRegExp = (value: string): string =>
   value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 

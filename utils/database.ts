@@ -17,6 +17,7 @@ export interface Task {
   recurrence?: 'daily' | 'weekly' | 'monthly' | 'every_n_days' | null;
   recurrence_interval?: number | null;
   tags?: string[];
+  pinned?: boolean;
 }
 
 export interface Memory {
@@ -26,6 +27,8 @@ export interface Memory {
   date: string;
   tags: string[];
   created_at: string;
+  pinned?: boolean;
+  archived?: boolean;
 }
 
 export interface Habit {
@@ -73,8 +76,9 @@ const TASK_UPDATE_FIELDS = [
   'recurrence',
   'recurrence_interval',
   'tags',
+  'pinned',
 ] as const;
-const MEMORY_UPDATE_FIELDS = ['title', 'content', 'date', 'tags'] as const;
+const MEMORY_UPDATE_FIELDS = ['title', 'content', 'date', 'tags', 'pinned', 'archived'] as const;
 const HABIT_UPDATE_FIELDS = [
   'title',
   'completions',
@@ -197,7 +201,8 @@ class DatabaseManager {
           completed_at TEXT,
           recurrence TEXT,
           recurrence_interval INTEGER,
-          tags TEXT NOT NULL DEFAULT '[]'
+          tags TEXT NOT NULL DEFAULT '[]',
+          pinned INTEGER NOT NULL DEFAULT 0
         )
       `);
 
@@ -234,6 +239,14 @@ class DatabaseManager {
         // Column already exists, ignore error
       }
 
+      try {
+        await this.database.executeSql(`
+          ALTER TABLE tasks ADD COLUMN pinned INTEGER NOT NULL DEFAULT 0
+        `);
+      } catch (error) {
+        // Column already exists, ignore error
+      }
+
       // Create memories table
       await this.database.executeSql(`
         CREATE TABLE IF NOT EXISTS memories (
@@ -242,9 +255,27 @@ class DatabaseManager {
           content TEXT NOT NULL,
           date TEXT NOT NULL,
           tags TEXT NOT NULL,
-          created_at TEXT NOT NULL DEFAULT (datetime('now'))
+          created_at TEXT NOT NULL DEFAULT (datetime('now')),
+          pinned INTEGER NOT NULL DEFAULT 0,
+          archived INTEGER NOT NULL DEFAULT 0
         )
       `);
+
+      try {
+        await this.database.executeSql(`
+          ALTER TABLE memories ADD COLUMN pinned INTEGER NOT NULL DEFAULT 0
+        `);
+      } catch (error) {
+        // Column already exists, ignore error
+      }
+
+      try {
+        await this.database.executeSql(`
+          ALTER TABLE memories ADD COLUMN archived INTEGER NOT NULL DEFAULT 0
+        `);
+      } catch (error) {
+        // Column already exists, ignore error
+      }
 
       // Drop and recreate habits table with new schema
       await this.database.executeSql(`
@@ -337,7 +368,11 @@ class DatabaseManager {
       const tasks: Task[] = [];
       for (let i = 0; i < results.rows.length; i++) {
         const row = results.rows.item(i);
-        tasks.push({ ...row, tags: parseStringArray(row.tags) });
+        tasks.push({
+          ...row,
+          tags: parseStringArray(row.tags),
+          pinned: row.pinned === 1,
+        });
       }
       return tasks;
     } catch (error) {
@@ -352,8 +387,8 @@ class DatabaseManager {
 
     try {
       const [result] = await this.database.executeSql(
-        `INSERT INTO tasks (title, description, due_date, reminder_date, status, recurrence, recurrence_interval, tags)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?);`,
+        `INSERT INTO tasks (title, description, due_date, reminder_date, status, recurrence, recurrence_interval, tags, pinned)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?);`,
         [
           task.title,
           task.description || null,
@@ -363,6 +398,7 @@ class DatabaseManager {
           task.recurrence || null,
           task.recurrence_interval ?? null,
           JSON.stringify(task.tags ?? []),
+          task.pinned ? 1 : 0,
         ]
       );
 
@@ -373,7 +409,11 @@ class DatabaseManager {
       );
 
       const row = createdTask.rows.item(0);
-      return { ...row, tags: parseStringArray(row.tags) };
+      return {
+        ...row,
+        tags: parseStringArray(row.tags),
+        pinned: row.pinned === 1,
+      };
     } catch (error) {
       console.error('Error adding task:', error);
       throw error;
@@ -400,9 +440,11 @@ class DatabaseManager {
     const updateFields = Object.keys(safeUpdates)
       .map(key => `${key} = ?`)
       .join(', ');
-    const values = Object.entries(safeUpdates).map(([key, value]) =>
-      key === 'tags' ? JSON.stringify(value ?? []) : value
-    );
+    const values = Object.entries(safeUpdates).map(([key, value]) => {
+      if (key === 'tags') return JSON.stringify(value ?? []);
+      if (key === 'pinned' || key === 'archived') return value ? 1 : 0;
+      return value;
+    });
 
     if (updateFields.length === 0) return;
 
@@ -429,6 +471,21 @@ class DatabaseManager {
     }
   }
 
+  async deleteCompletedTasks(): Promise<number> {
+    await this.waitForInit();
+    if (!this.database) throw new Error('Database not initialized');
+
+    try {
+      const [result] = await this.database.executeSql(
+        "DELETE FROM tasks WHERE status = 'done';"
+      );
+      return result.rowsAffected ?? 0;
+    } catch (error) {
+      console.error('Error clearing completed tasks:', error);
+      throw error;
+    }
+  }
+
   async getTaskHistory(days: number = 30): Promise<Task[]> {
     await this.waitForInit();
     if (!this.database) throw new Error('Database not initialized');
@@ -443,7 +500,11 @@ class DatabaseManager {
       const tasks: Task[] = [];
       for (let i = 0; i < results.rows.length; i++) {
         const row = results.rows.item(i);
-        tasks.push({ ...row, tags: parseStringArray(row.tags) });
+        tasks.push({
+          ...row,
+          tags: parseStringArray(row.tags),
+          pinned: row.pinned === 1,
+        });
       }
       return tasks;
     } catch (error) {
@@ -467,6 +528,8 @@ class DatabaseManager {
         memories.push({
           ...item,
           tags: JSON.parse(item.tags),
+          pinned: item.pinned === 1,
+          archived: item.archived === 1,
         });
       }
       return memories;
@@ -482,13 +545,15 @@ class DatabaseManager {
 
     try {
       const [result] = await this.database.executeSql(
-        `INSERT INTO memories (title, content, date, tags)
-         VALUES (?, ?, ?, ?);`,
+        `INSERT INTO memories (title, content, date, tags, pinned, archived)
+         VALUES (?, ?, ?, ?, ?, ?);`,
         [
           memory.title,
           memory.content,
           memory.date,
           JSON.stringify(memory.tags),
+          memory.pinned ? 1 : 0,
+          memory.archived ? 1 : 0,
         ]
       );
 
@@ -501,6 +566,8 @@ class DatabaseManager {
       return {
         ...item,
         tags: JSON.parse(item.tags),
+        pinned: item.pinned === 1,
+        archived: item.archived === 1,
       };
     } catch (error) {
       console.error('Error adding memory:', error);
@@ -522,6 +589,9 @@ class DatabaseManager {
     const values = Object.entries(safeUpdates).map(([key, value]) => {
       if (key === 'tags') {
         return JSON.stringify(value);
+      }
+      if (key === 'pinned' || key === 'archived') {
+        return value ? 1 : 0;
       }
       return value;
     });
@@ -887,8 +957,17 @@ class DatabaseManager {
     };
 
     const [tasks, memories, habits, reflections, recurring] = await Promise.all([
-      readAll<Task>('tasks', item => ({ ...item, tags: parseStringArray(item.tags) })),
-      readAll<Memory>('memories', item => ({ ...item, tags: JSON.parse(item.tags) })),
+      readAll<Task>('tasks', item => ({
+        ...item,
+        tags: parseStringArray(item.tags),
+        pinned: item.pinned === 1,
+      })),
+      readAll<Memory>('memories', item => ({
+        ...item,
+        tags: JSON.parse(item.tags),
+        pinned: item.pinned === 1,
+        archived: item.archived === 1,
+      })),
       readAll<Habit>('habits', item => ({
         ...item,
         archived: item.archived === 1,
@@ -939,8 +1018,8 @@ class DatabaseManager {
         await this.database.executeSql(
           `${insertOrReplace} INTO tasks
            (id, title, description, due_date, reminder_date, status, created_at, completed_at,
-            recurrence, recurrence_interval, tags)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);`,
+            recurrence, recurrence_interval, tags, pinned)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);`,
           [
             task.id ?? null,
             task.title,
@@ -953,14 +1032,15 @@ class DatabaseManager {
             task.recurrence ?? null,
             task.recurrence_interval ?? null,
             JSON.stringify(task.tags ?? []),
+            task.pinned ? 1 : 0,
           ]
         );
       }
 
       for (const memory of payload.memories ?? []) {
         await this.database.executeSql(
-          `${insertOrReplace} INTO memories (id, title, content, date, tags, created_at)
-           VALUES (?, ?, ?, ?, ?, ?);`,
+          `${insertOrReplace} INTO memories (id, title, content, date, tags, created_at, pinned, archived)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?);`,
           [
             memory.id ?? null,
             memory.title,
@@ -968,6 +1048,8 @@ class DatabaseManager {
             memory.date,
             JSON.stringify(memory.tags ?? []),
             memory.created_at ?? new Date().toISOString(),
+            memory.pinned ? 1 : 0,
+            memory.archived ? 1 : 0,
           ]
         );
       }

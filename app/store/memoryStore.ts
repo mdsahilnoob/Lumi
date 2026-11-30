@@ -13,10 +13,11 @@ interface MemoryState {
   addMemory: (memory: Omit<DatabaseMemory, 'id' | 'date'>) => Promise<void>;
   updateMemory: (id: number, updates: Partial<Omit<DatabaseMemory, 'id'>>) => Promise<void>;
   deleteMemory: (id: number) => Promise<void>;
+  duplicateMemory: (id: number) => Promise<void>;
   refreshMemories: () => Promise<void>;
 }
 
-export const useMemoryStore = create<MemoryState>(set => ({
+export const useMemoryStore = create<MemoryState>((set, get) => ({
   memories: [],
 
   setMemories: memories => set({ memories }),
@@ -39,9 +40,20 @@ export const useMemoryStore = create<MemoryState>(set => ({
   updateMemory: async (id, updates) => {
     const result = await clientTools.updateMemory({ id: id.toString(), ...updates });
     if (result.success) {
+      const touchesContent =
+        updates.title !== undefined ||
+        updates.content !== undefined ||
+        updates.tags !== undefined ||
+        updates.date !== undefined;
       set(state => ({
         memories: state.memories.map(memory =>
-          memory.id === id ? { ...memory, ...updates, date: new Date().toISOString() } : memory
+          memory.id === id
+            ? {
+                ...memory,
+                ...updates,
+                ...(touchesContent ? { date: new Date().toISOString() } : {}),
+              }
+            : memory
         ),
       }));
     }
@@ -53,6 +65,13 @@ export const useMemoryStore = create<MemoryState>(set => ({
       set(state => ({
         memories: state.memories.filter(memory => memory.id !== id),
       }));
+    }
+  },
+
+  duplicateMemory: async id => {
+    const result = await clientTools.duplicateMemory({ id });
+    if (result.success) {
+      await get().refreshMemories();
     }
   },
 

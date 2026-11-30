@@ -13,11 +13,13 @@ interface TaskState {
   addTask: (task: Omit<Task, 'id'>) => Promise<{ success: boolean; error?: string }>;
   updateTask: (id: number, updates: Partial<Omit<Task, 'id'>>) => Promise<void>;
   deleteTask: (id: number) => Promise<void>;
+  clearCompleted: () => Promise<void>;
+  duplicateTask: (id: number) => Promise<void>;
   refreshTasks: () => Promise<void>;
   clearError: () => void;
 }
 
-export const useTaskStore = create<TaskState>(set => ({
+export const useTaskStore = create<TaskState>((set, get) => ({
   tasks: [],
   error: null,
 
@@ -63,6 +65,28 @@ export const useTaskStore = create<TaskState>(set => ({
       }));
     } else {
       set({ error: result.error || 'Failed to delete task' });
+    }
+  },
+
+  clearCompleted: async () => {
+    set({ error: null });
+    const result = await clientTools.clearCompletedTasks();
+    if (result.success) {
+      set(state => ({
+        tasks: state.tasks.filter(task => task.status !== 'done'),
+      }));
+    } else {
+      set({ error: result.error || 'Failed to clear completed tasks' });
+    }
+  },
+
+  duplicateTask: async id => {
+    set({ error: null });
+    const result = await clientTools.duplicateTask({ id });
+    if (result.success) {
+      await get().refreshTasks();
+    } else {
+      set({ error: result.error || 'Failed to duplicate task' });
     }
   },
 

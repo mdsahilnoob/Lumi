@@ -38,6 +38,10 @@ All data is stored **locally on your device**, giving you complete control and p
 ## What's new
 
 * **Search** across tasks, notes, habits and reflections with task tags, tag/date filters, saved filters and match highlighting.
+* **Pinned tasks and notes** plus archive/unarchive for notes, with a tag manager to rename, merge or delete tags.
+* **Quick reschedule** presets, duplicate task/note actions, and clear-completed from Task History.
+* **Backup health** card with last-backup age and a one-week reminder.
+* **Recent searches**, at-risk habit badges, adjustable text size and compact list mode.
 * **Weekly review** with completion, habit, streak and reflection stats - shareable as an image.
 * **Backup & restore**: full JSON, CSV exports, and optional AES-256 encrypted `.lumi` backups.
 * **Notification actions**: mark a reminder Done or Snooze 10 min without opening the app.

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Alert, Linking, Pressable, View } from 'react-native';
+import { Alert, Linking, Pressable, ScrollView, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import {
   Archive,
@@ -11,6 +11,7 @@ import {
   Moon,
   Pencil,
   Sun,
+  Tag,
   User,
 } from '@/lib/icons';
 import { Screen, ScreenHeader, SectionTitle } from '@/components/app/screen';
@@ -26,7 +27,8 @@ import type { ThemeMode } from './store/themeStore';
 import { useThemeStore } from './store/themeStore';
 import { useAccentStore, ACCENTS, type Accent } from './store/accentStore';
 import { useLanguageStore } from './store/languageStore';
-import { useTranslation } from '@/utils/i18n';
+import { useAppearanceStore, type TextScale } from './store/appearanceStore';
+import { useTranslation, type TranslationKey } from '@/utils/i18n';
 import { useUserStore } from './store/userStore';
 import { ReflectionReminderService } from '@/utils/reflectionReminder';
 
@@ -36,11 +38,18 @@ const THEME_OPTIONS: { value: ThemeMode; label: string }[] = [
   { value: 'system', label: 'System' },
 ];
 
+const TEXT_SCALES: { value: TextScale; labelKey: TranslationKey }[] = [
+  { value: 1, labelKey: 'settings.textSizeDefault' },
+  { value: 1.15, labelKey: 'settings.textSizeLarge' },
+  { value: 1.3, labelKey: 'settings.textSizeXl' },
+];
+
 export default function SettingsPage() {
   const router = useRouter();
   const { mode, setTheme } = useThemeStore();
   const { accent, setAccent } = useAccentStore();
   const { language, setLanguage } = useLanguageStore();
+  const { compactMode, setCompactMode, textScale, setTextScale } = useAppearanceStore();
   const { t } = useTranslation();
   const {
     username,
@@ -86,7 +95,10 @@ export default function SettingsPage() {
         }
       />
 
-      <View className="flex-1 px-5">
+      <ScrollView
+        className="flex-1"
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 32 }}>
         <SectionTitle>{t('settings.profile')}</SectionTitle>
         <Card className="rounded-2xl">
           <CardContent className="p-4">
@@ -175,6 +187,34 @@ export default function SettingsPage() {
                 ))}
               </View>
             </View>
+
+            <Separator />
+
+            <View className="gap-2">
+              <Text className="text-sm text-muted-foreground">{t('settings.textSize')}</Text>
+              <View className="flex-row gap-2">
+                {TEXT_SCALES.map(option => (
+                  <Button
+                    key={option.value}
+                    size="sm"
+                    variant={textScale === option.value ? 'default' : 'outline'}
+                    className="flex-1 rounded-full"
+                    onPress={() => setTextScale(option.value)}>
+                    <Text>{t(option.labelKey)}</Text>
+                  </Button>
+                ))}
+              </View>
+            </View>
+
+            <View className="flex-row items-center justify-between">
+              <View className="flex-1">
+                <Text className="text-base">{t('settings.compactMode')}</Text>
+                <Text className="text-xs text-muted-foreground">
+                  {t('settings.compactHint')}
+                </Text>
+              </View>
+              <Switch checked={compactMode} onCheckedChange={setCompactMode} />
+            </View>
           </CardContent>
         </Card>
 
@@ -248,6 +288,25 @@ export default function SettingsPage() {
           </CardContent>
         </Card>
 
+        <Card className="mt-3 rounded-2xl">
+          <CardContent className="flex-row items-center justify-between p-4">
+            <View className="flex-1 flex-row items-center gap-3">
+              <Icon as={Tag} size={18} />
+              <View className="flex-1">
+                <Text className="text-base">{t('settings.manageTags')}</Text>
+                <Text className="text-xs text-muted-foreground">{t('tags.manageHint')}</Text>
+              </View>
+            </View>
+            <Button
+              variant="outline"
+              size="sm"
+              className="rounded-full"
+              onPress={() => router.push('/tags')}>
+              <Text>{t('settings.open')}</Text>
+            </Button>
+          </CardContent>
+        </Card>
+
         <SectionTitle>{t('settings.support')}</SectionTitle>
         <Card className="rounded-2xl">
           <CardContent className="p-0">
@@ -282,7 +341,7 @@ export default function SettingsPage() {
         <View className="items-center py-8">
           <Text className="text-xs text-muted-foreground">Lumi 1.10.1</Text>
         </View>
-      </View>
+      </ScrollView>
     </Screen>
   );
 }

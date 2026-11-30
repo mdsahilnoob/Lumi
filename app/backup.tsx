@@ -1,5 +1,5 @@
 import React from 'react';
-import { Alert, View } from 'react-native';
+import { Alert, ScrollView, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { ChevronLeft, Download, Upload, Archive, CircleAlert, Lock } from '@/lib/icons';
 import { Screen, ScreenHeader, SectionTitle } from '@/components/app/screen';
@@ -15,6 +15,8 @@ import { useHabitStore } from './store/habitStore';
 import { useReflectionStore } from './store/reflectionStore';
 import { updateTodayWidget } from '@/utils/widgetData';
 import { useTranslation, type TranslationKey } from '@/utils/i18n';
+import { backupAgeDays, getLastBackupAt, isBackupDue, markBackupCompleted } from '@/utils/backupHealth';
+import { cn } from '@/lib/utils';
 import {
   exportCsvFiles,
   exportEncryptedBackup,
@@ -29,6 +31,22 @@ export default function BackupScreen() {
   const [message, setMessage] = React.useState<string | null>(null);
   const [password, setPassword] = React.useState('');
   const [importPassword, setImportPassword] = React.useState('');
+  const [lastBackupAt, setLastBackupAt] = React.useState<string | null>(null);
+
+  React.useEffect(() => {
+    getLastBackupAt().then(setLastBackupAt);
+  }, []);
+
+  const backupAge = backupAgeDays(lastBackupAt);
+  const backupDue = isBackupDue(lastBackupAt);
+  const lastBackupLabel =
+    backupAge === null
+      ? t('backup.never')
+      : backupAge === 0
+        ? t('backup.lastToday')
+        : backupAge === 1
+          ? t('backup.lastYesterday')
+          : t('backup.lastDays', { count: backupAge });
 
   const run = async (
     kind: 'json' | 'csv' | 'import' | 'encrypted',
@@ -39,6 +57,11 @@ export default function BackupScreen() {
     try {
       const result = await action();
       setMessage(result);
+      if (kind !== 'import') {
+        const at = new Date().toISOString();
+        await markBackupCompleted(at);
+        setLastBackupAt(at);
+      }
     } catch (error: any) {
       const knownErrors: Record<string, TranslationKey> = {
         'Use a password with at least 6 characters.': 'backup.errorShortPassword',
@@ -99,7 +122,37 @@ export default function BackupScreen() {
         }
       />
 
-      <View className="flex-1 gap-4 px-5">
+      <ScrollView
+        className="flex-1"
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={{ gap: 16, paddingHorizontal: 20, paddingBottom: 32 }}>
+        <Card
+          className={cn(
+            'rounded-2xl',
+            backupDue ? 'border-destructive/40 bg-destructive/5' : 'border-primary/30'
+          )}>
+          <CardContent className="flex-row items-center gap-3 p-4">
+            <View className={cn('rounded-xl p-2.5', backupDue ? 'bg-destructive/10' : 'bg-muted')}>
+              <Icon
+                as={CircleAlert}
+                size={18}
+                className={backupDue ? 'text-destructive' : 'text-muted-foreground'}
+              />
+            </View>
+            <View className="flex-1">
+              <Text className="text-base font-medium">{t('backup.healthTitle')}</Text>
+              <Text className="text-xs text-muted-foreground">{lastBackupLabel}</Text>
+              <Text
+                className={cn(
+                  'text-xs',
+                  backupDue ? 'text-destructive' : 'text-muted-foreground'
+                )}>
+                {backupDue ? t('backup.due') : t('backup.safe')}
+              </Text>
+            </View>
+          </CardContent>
+        </Card>
+
         <Card className="rounded-2xl">
           <CardContent className="gap-4 p-4">
             <View className="flex-row items-center gap-3">
@@ -233,7 +286,7 @@ export default function BackupScreen() {
             </CardContent>
           </Card>
         ) : null}
-      </View>
+      </ScrollView>
     </Screen>
   );
 }
