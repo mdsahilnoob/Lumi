@@ -37,7 +37,7 @@ All data is stored **locally on your device**, giving you complete control and p
 
 ## What's new
 
-* **Search** across tasks, notes, habits and reflections from one screen.
+* **Search** across tasks, notes, habits and reflections with task tags, tag/date filters, saved filters and match highlighting.
 * **Weekly review** with completion, habit, streak and reflection stats - shareable as an image.
 * **Backup & restore**: full JSON, CSV exports, and optional AES-256 encrypted `.lumi` backups.
 * **Notification actions**: mark a reminder Done or Snooze 10 min without opening the app.

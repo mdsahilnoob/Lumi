@@ -47,6 +47,7 @@ describe('init', () => {
     const sql = initSql.join('\n');
 
     expect(sql).toContain('ALTER TABLE tasks ADD COLUMN completed_at');
+    expect(sql).toContain('ALTER TABLE tasks ADD COLUMN tags');
     expect(sql).toContain('ALTER TABLE habits ADD COLUMN archived');
     expect(sql).toContain('ALTER TABLE habits ADD COLUMN position');
   });
@@ -87,7 +88,7 @@ describe('tasks', () => {
 
     const [insertSql, insertParams] = executeSql.mock.calls[0];
     expect(insertSql).toContain('INSERT INTO tasks');
-    expect(insertParams).toEqual(['Buy milk', null, null, null, 'todo', null, null]);
+    expect(insertParams).toEqual(['Buy milk', null, null, null, 'todo', null, null, '[]']);
     expect(task.id).toBe(42);
     expect(task.title).toBe('Buy milk');
   });
@@ -97,7 +98,31 @@ describe('tasks', () => {
 
     await db.addTask({ title: 'No extras', status: 'todo' });
 
-    expect(executeSql.mock.calls[0][1]).toEqual(['No extras', null, null, null, 'todo', null, null]);
+    expect(executeSql.mock.calls[0][1]).toEqual([
+      'No extras',
+      null,
+      null,
+      null,
+      'todo',
+      null,
+      null,
+      '[]',
+    ]);
+  });
+
+  it('serializes task tags on insert and parses them on read', async () => {
+    executeSql
+      .mockResolvedValueOnce(ok([], 7))
+      .mockResolvedValueOnce(ok([{ ...createdTask, tags: '["family","urgent"]' }]));
+
+    const task = await db.addTask({
+      title: 'Call mom',
+      status: 'todo',
+      tags: ['family', 'urgent'],
+    });
+
+    expect(executeSql.mock.calls[0][1][7]).toBe('["family","urgent"]');
+    expect(task.tags).toEqual(['family', 'urgent']);
   });
 
   it('sets completed_at when a task is marked done', async () => {
@@ -116,6 +141,26 @@ describe('tasks', () => {
 
     const [, params] = executeSql.mock.calls[0];
     expect(params[1]).toBeNull();
+  });
+
+  it('serializes tags on update', async () => {
+    await db.updateTask(1, { tags: ['later', 'work'] });
+
+    expect(executeSql.mock.calls[0][0]).toBe('UPDATE tasks SET tags = ? WHERE id = ?;');
+    expect(executeSql.mock.calls[0][1]).toEqual(['["later","work"]', 1]);
+  });
+
+  it('parses task tags for every row returned by getAllTasks', async () => {
+    executeSql.mockResolvedValueOnce(
+      ok([
+        { ...createdTask, id: 1, tags: '["x"]' },
+        { ...createdTask, id: 2, tags: '[]' },
+      ])
+    );
+
+    const tasks = await db.getAllTasks();
+
+    expect(tasks.map(task => task.tags)).toEqual([['x'], []]);
   });
 
   it('orders the task list by due date, then reminder date', async () => {
@@ -466,7 +511,16 @@ describe('backup helpers', () => {
   it('exports parsed JSON columns for every table', async () => {
     executeSql
       .mockResolvedValueOnce(
-        ok([{ id: 1, title: 'Task', status: 'todo', created_at: '', completed_at: null }])
+        ok([
+          {
+            id: 1,
+            title: 'Task',
+            status: 'todo',
+            created_at: '',
+            completed_at: null,
+            tags: '["home"]',
+          },
+        ])
       )
       .mockResolvedValueOnce(
         ok([
@@ -516,6 +570,7 @@ describe('backup helpers', () => {
     const data = await db.exportAll();
 
     expect(data.tasks).toHaveLength(1);
+    expect(data.tasks[0].tags).toEqual(['home']);
     expect(data.memories[0].tags).toEqual(['x']);
     expect(data.habits[0]).toEqual(
       expect.objectContaining({ archived: true, completions: { '2026-03-04': true } })
@@ -534,6 +589,7 @@ describe('backup helpers', () => {
             created_at: '2026-03-04T10:00:00.000Z',
             recurrence: 'daily',
             recurrence_interval: 1,
+            tags: ['home'],
           },
         ],
         habits: [
@@ -570,6 +626,7 @@ describe('backup helpers', () => {
       null,
       'daily',
       1,
+      '["home"]',
     ]);
 
     const habitInsert = executeSql.mock.calls.find(([sql]) =>

@@ -74,6 +74,13 @@ export default function Notes() {
               horizontal
               showsHorizontalScrollIndicator={false}
               contentContainerStyle={{ gap: 8, paddingBottom: 12 }}>
+              <Button
+                size="sm"
+                variant={!tag ? 'default' : 'outline'}
+                className="h-8 rounded-full px-3"
+                onPress={() => router.replace('/notes')}>
+                <Text>{t('search.all')}</Text>
+              </Button>
               {uniqueTags.map(currTag => (
                 <Button
                   key={currTag}

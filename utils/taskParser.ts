@@ -1,6 +1,7 @@
 import { DateTime } from 'luxon';
 import * as chrono from 'chrono-node';
 import type { RecurringReminder } from './database';
+import { extractInlineTags } from './search';
 
 export interface ParsedTaskData {
   title: string;
@@ -8,30 +9,36 @@ export interface ParsedTaskData {
   reminder_date?: string;
   status: 'todo';
   created_at: string;
+  tags?: string[];
 }
 
 export type ParsedRecurringData = Omit<RecurringReminder, 'id' | 'created_at'>;
 
 export function parseTaskInput(userInput: string): ParsedTaskData {
   const now = DateTime.now();
+  const extractedTags = extractInlineTags(userInput);
+  const input = extractedTags.text || userInput.trim();
   
   // Use chrono to parse natural language dates/times
-  const parseResults = chrono.parse(userInput, now.toJSDate(), {
+  const parseResults = chrono.parse(input, now.toJSDate(), {
     forwardDate: true // Always assume future dates
   });
 
   let taskData: ParsedTaskData = {
-    title: userInput.trim(), // Default title is the full input
+    title: input.trim(), // Default title is the full input
     status: 'todo',
     created_at: new Date().toISOString(),
   };
+  if (extractedTags.tags.length > 0) {
+    taskData.tags = extractedTags.tags;
+  }
 
   if (parseResults.length > 0) {
     const result = parseResults[0];
     
     // Extract the task title by removing the parsed date/time text
-    const beforeDateText = userInput.substring(0, result.index).trim();
-    const afterDateText = userInput.substring(result.index + result.text.length).trim();
+    const beforeDateText = input.substring(0, result.index).trim();
+    const afterDateText = input.substring(result.index + result.text.length).trim();
     
     // Combine the parts, removing common connecting words
     let title = (beforeDateText + ' ' + afterDateText).trim();

@@ -153,13 +153,13 @@ const DetailsPage = () => {
             <Separator className="my-3" />
 
             <Text className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
-              Tags
+              {t('tags.label')}
             </Text>
             <Input
               ref={tagsInputRef as InputRefProp}
               value={tags}
               onChangeText={handleTagsChange}
-              placeholder="Tags (comma separated)"
+              placeholder={t('tags.placeholder')}
               multiline={false}
               returnKeyType="next"
               onSubmitEditing={() => contentInputRef.current?.focus()}

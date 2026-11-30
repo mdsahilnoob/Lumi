@@ -9,7 +9,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { DateTime } from 'luxon';
-import { ArrowLeft, BarChart3, Check, Pencil, Repeat, Trash2 } from '@/lib/icons';
+import { ArrowLeft, BarChart3, Check, Pencil, Repeat, Tag, Trash2 } from '@/lib/icons';
 import { useTaskStore } from './store/taskStore';
 import { useRecurringStore } from './store/recurringStore';
 import { formatDate } from '@/utils/commons';
@@ -35,6 +35,7 @@ import {
 } from '@/components/ui/dialog';
 import type { Task, RecurringReminder } from '@/utils/database';
 import { useTranslation, type TranslationKey } from '@/utils/i18n';
+import { parseTagInput, normalizeTag, uniqueTags } from '@/utils/search';
 
 type TaskItem = Task & { type?: 'task' };
 type TaskRecurrence = NonNullable<Task['recurrence']>;
@@ -206,6 +207,15 @@ function TaskRow({
             </Badge>
           ) : null}
         </View>
+        {task.tags && task.tags.length > 0 ? (
+          <View className="mt-1.5 flex-row flex-wrap gap-1.5">
+            {task.tags.map(tag => (
+              <View key={tag} className="rounded-full bg-muted px-2 py-0.5">
+                <Text className="text-[10px] text-muted-foreground">#{tag}</Text>
+              </View>
+            ))}
+          </View>
+        ) : null}
       </View>
 
       <View className="flex-row items-center gap-1">
@@ -324,13 +334,30 @@ export default function Tasks() {
   const [shouldRegroup, setShouldRegroup] = React.useState(true);
   const [editingTaskId, setEditingTaskId] = React.useState<number | null>(null);
   const [editingTitle, setEditingTitle] = React.useState('');
+  const [editingTags, setEditingTags] = React.useState('');
   const [editingRecurrence, setEditingRecurrence] = React.useState<RepeatValue>('none');
   const [editingInterval, setEditingInterval] = React.useState('1');
   const [newTaskRecurrence, setNewTaskRecurrence] = React.useState<RepeatValue>('none');
   const [newTaskInterval, setNewTaskInterval] = React.useState('1');
+  const [selectedTag, setSelectedTag] = React.useState<string | null>(null);
   const [recurringSkipState, setRecurringSkipState] = React.useState<
     Record<number, { checked: boolean; originalNext: string }>
   >({});
+
+  const availableTags = React.useMemo(
+    () => uniqueTags(tasks.flatMap(task => task.tags ?? [])),
+    [tasks]
+  );
+  const visibleTasks = React.useMemo(
+    () =>
+      selectedTag
+        ? tasks.filter(task =>
+            (task.tags ?? []).some(tag => normalizeTag(tag) === selectedTag)
+          )
+        : tasks,
+    [tasks, selectedTag]
+  );
+  const visibleReminders = selectedTag ? [] : recurringReminders;
 
   React.useEffect(() => {
     refreshTasks();
@@ -371,7 +398,7 @@ export default function Tasks() {
       const grouped: { [key: string]: TaskItem[] } = {};
       const today = DateTime.now().startOf('day');
 
-      tasks.forEach(task => {
+      visibleTasks.forEach(task => {
         const taskDateStr = task.due_date || task.reminder_date;
         let groupKey = 'No Date';
 
@@ -412,7 +439,7 @@ export default function Tasks() {
       setGroupedTasks(grouped);
       setShouldRegroup(false);
     }
-  }, [tasks, shouldRegroup]);
+  }, [visibleTasks, shouldRegroup]);
 
   const onRefresh = React.useCallback(async () => {
     setRefreshing(true);
@@ -506,6 +533,7 @@ export default function Tasks() {
     if (task.id === undefined) return;
     setEditingTaskId(task.id);
     setEditingTitle(task.title);
+    setEditingTags((task.tags ?? []).join(', '));
     setEditingRecurrence(task.recurrence ?? 'none');
     setEditingInterval(String(task.recurrence_interval ?? 1));
   };
@@ -513,6 +541,7 @@ export default function Tasks() {
   const handleEditEnd = () => {
     setEditingTaskId(null);
     setEditingTitle('');
+    setEditingTags('');
     setEditingRecurrence('none');
     setEditingInterval('1');
   };
@@ -528,6 +557,7 @@ export default function Tasks() {
       recurrence,
       recurrence_interval:
         recurrence === 'every_n_days' ? parseInterval(editingInterval) : null,
+      tags: parseTagInput(editingTags),
     };
 
     if (nextTitle && nextTitle !== currentTitle) {
@@ -576,7 +606,7 @@ export default function Tasks() {
     return dateA.toMillis() - dateB.toMillis();
   });
 
-  const hasNoItems = tasks.length === 0 && recurringReminders.length === 0;
+  const hasNoItems = visibleTasks.length === 0 && visibleReminders.length === 0;
 
   const sectionLabel = (key: string) => {
     const labels: Record<string, TranslationKey> = {
@@ -642,6 +672,39 @@ export default function Tasks() {
             </View>
           ) : null}
 
+          {availableTags.length > 0 ? (
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              style={{ flexGrow: 0 }}
+              contentContainerStyle={{ gap: 8, paddingTop: 10, paddingBottom: 4 }}>
+              <Button
+                size="sm"
+                variant={selectedTag === null ? 'default' : 'outline'}
+                className="h-8 rounded-full px-3"
+                onPress={() => {
+                  setSelectedTag(null);
+                  setShouldRegroup(true);
+                }}>
+                <Text>{t('search.all')}</Text>
+              </Button>
+              {availableTags.map(tag => (
+                <Button
+                  key={tag}
+                  size="sm"
+                  variant={selectedTag === tag ? 'default' : 'outline'}
+                  className="h-8 rounded-full px-3"
+                  onPress={() => {
+                    setSelectedTag(selectedTag === tag ? null : tag);
+                    setShouldRegroup(true);
+                  }}>
+                  <Icon as={Tag} size={12} />
+                  <Text>{tag}</Text>
+                </Button>
+              ))}
+            </ScrollView>
+          ) : null}
+
           <ScrollView
             className="flex-1"
             showsVerticalScrollIndicator={false}
@@ -651,7 +714,7 @@ export default function Tasks() {
             refreshControl={
               <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor="#71717a" />
             }>
-            {hasNoItems ? (
+            {hasNoItems && !selectedTag ? (
               <Card className="mt-2 rounded-2xl">
                 <CardContent className="gap-5 p-5">
                   <Text className="text-lg font-semibold">
@@ -668,6 +731,16 @@ export default function Tasks() {
                       </View>
                     ))}
                   </View>
+                </CardContent>
+              </Card>
+            ) : null}
+
+            {selectedTag && visibleTasks.length === 0 ? (
+              <Card className="mt-2 rounded-2xl">
+                <CardContent className="p-5">
+                  <Text className="text-sm text-muted-foreground">
+                    {t('tasks.noTagMatches', { tag: selectedTag })}
+                  </Text>
                 </CardContent>
               </Card>
             ) : null}
@@ -704,12 +777,12 @@ export default function Tasks() {
               );
             })}
 
-            {recurringReminders.length > 0 ? (
-              <View className={tasks.length === 0 ? 'mt-1' : undefined}>
-                <SectionHeader title={t('common.recurring')} count={recurringReminders.length} />
+            {visibleReminders.length > 0 ? (
+              <View className={visibleTasks.length === 0 ? 'mt-1' : undefined}>
+                <SectionHeader title={t('common.recurring')} count={visibleReminders.length} />
                 <Card className="gap-0 rounded-2xl py-0">
                   <CardContent className="p-0">
-                    {recurringReminders.map((reminder, index) => {
+                    {visibleReminders.map((reminder, index) => {
                       const id = reminder.id;
                       if (id === undefined) return null;
 
@@ -807,6 +880,14 @@ export default function Tasks() {
             autoFocus
             returnKeyType="done"
             onSubmitEditing={handleSaveEdit}
+          />
+
+          <Input
+            value={editingTags}
+            onChangeText={setEditingTags}
+            placeholder={t('tags.placeholder')}
+            autoCapitalize="none"
+            returnKeyType="done"
           />
 
           <RecurrenceSelector

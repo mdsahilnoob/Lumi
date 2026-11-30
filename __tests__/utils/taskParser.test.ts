@@ -74,6 +74,17 @@ describe('parseTaskInput', () => {
     expect(result.status).toBe('todo');
     expect(Number.isNaN(Date.parse(result.created_at))).toBe(false);
   });
+
+  it('extracts inline #tags and removes them from the title', () => {
+    const result = parseTaskInput('Call mom tomorrow at 5pm #family #urgent');
+
+    expect(result.title).toBe('Call mom');
+    expect(result.tags).toEqual(['family', 'urgent']);
+  });
+
+  it('omits tags when the input has none', () => {
+    expect(parseTaskInput('Buy milk').tags).toBeUndefined();
+  });
 });
 
 describe('parseRecurringInput', () => {

@@ -109,6 +109,11 @@ const clientToolsSchema = [
           enum: ['todo', 'done'],
           description: 'Status of the task',
         },
+        tags: {
+          type: 'array',
+          items: { type: 'string' },
+          description: 'Optional tags for the task',
+        },
       },
       required: ['title'],
     },
@@ -147,6 +152,11 @@ const clientToolsSchema = [
           type: 'string',
           enum: ['todo', 'done'],
           description: 'Status of the task',
+        },
+        tags: {
+          type: 'array',
+          items: { type: 'string' },
+          description: 'Optional tags for the task',
         },
       },
       required: ['id'],

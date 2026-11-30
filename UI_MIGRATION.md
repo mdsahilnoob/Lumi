@@ -26,7 +26,7 @@ Status: **complete for every route and shared component.**
 
 ## Features built on top
 
-- Global search across tasks, notes, habits and reflections.
+- Global search across tasks, notes, habits and reflections, with task tags, tag/date filters, saved filters and highlighted matches.
 - Weekly review with shareable image.
 - Export/import: full JSON, CSV bundle, AES-256-GCM encrypted `.lumi` file.
 - Notification actions: Done / Snooze 10 min (foreground + background).

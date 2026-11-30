@@ -42,7 +42,7 @@
 
 - `npx tsc --noEmit` → 0 errors.
 - `npx jest __tests__/utils/widgetData.test.ts __tests__/config/widget.test.ts` → 6 passed.
-- Full suite → 321 tests passed.
+- Full suite → 344 tests passed.
 - `npx expo export --platform android` → Hermes bundle 9.1 MB.
 - `npx expo-doctor` → 19/19.
 - `npx expo prebuild --platform android` → widget provider + manifest receiver generated.

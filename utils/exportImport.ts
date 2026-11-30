@@ -94,7 +94,17 @@ const toCsv = (headers: string[], rows: unknown[][]) => {
 
 const tasksCsv = (tasks: any[]) =>
   toCsv(
-    ['id', 'title', 'description', 'status', 'due_date', 'reminder_date', 'created_at', 'completed_at'],
+    [
+      'id',
+      'title',
+      'description',
+      'status',
+      'due_date',
+      'reminder_date',
+      'created_at',
+      'completed_at',
+      'tags',
+    ],
     tasks.map(task => [
       task.id,
       task.title,
@@ -104,6 +114,7 @@ const tasksCsv = (tasks: any[]) =>
       task.reminder_date,
       task.created_at,
       task.completed_at,
+      (task.tags ?? []).join('|'),
     ])
   );
 

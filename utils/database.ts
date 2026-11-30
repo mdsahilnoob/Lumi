@@ -16,6 +16,7 @@ export interface Task {
   completed_at?: string | null; // Track when task was completed
   recurrence?: 'daily' | 'weekly' | 'monthly' | 'every_n_days' | null;
   recurrence_interval?: number | null;
+  tags?: string[];
 }
 
 export interface Memory {
@@ -71,6 +72,7 @@ const TASK_UPDATE_FIELDS = [
   'completed_at',
   'recurrence',
   'recurrence_interval',
+  'tags',
 ] as const;
 const MEMORY_UPDATE_FIELDS = ['title', 'content', 'date', 'tags'] as const;
 const HABIT_UPDATE_FIELDS = [
@@ -109,6 +111,17 @@ function sanitizeUpdates(updates: Record<string, unknown>, allowed: readonly str
     Object.entries(updates).filter(([, value]) => value !== undefined)
   ) as Record<string, unknown>;
 }
+
+const parseStringArray = (value: unknown): string[] => {
+  if (Array.isArray(value)) return value.map(String);
+  if (typeof value !== 'string' || !value) return [];
+  try {
+    const parsed = JSON.parse(value);
+    return Array.isArray(parsed) ? parsed.map(String) : [];
+  } catch {
+    return [];
+  }
+};
 
 class DatabaseManager {
   private database: SQLite.SQLiteDatabase | null = null;
@@ -183,7 +196,8 @@ class DatabaseManager {
           created_at TEXT NOT NULL DEFAULT (datetime('now')),
           completed_at TEXT,
           recurrence TEXT,
-          recurrence_interval INTEGER
+          recurrence_interval INTEGER,
+          tags TEXT NOT NULL DEFAULT '[]'
         )
       `);
 
@@ -207,6 +221,14 @@ class DatabaseManager {
       try {
         await this.database.executeSql(`
           ALTER TABLE tasks ADD COLUMN recurrence_interval INTEGER
+        `);
+      } catch (error) {
+        // Column already exists, ignore error
+      }
+
+      try {
+        await this.database.executeSql(`
+          ALTER TABLE tasks ADD COLUMN tags TEXT NOT NULL DEFAULT '[]'
         `);
       } catch (error) {
         // Column already exists, ignore error
@@ -314,7 +336,8 @@ class DatabaseManager {
       );
       const tasks: Task[] = [];
       for (let i = 0; i < results.rows.length; i++) {
-        tasks.push(results.rows.item(i));
+        const row = results.rows.item(i);
+        tasks.push({ ...row, tags: parseStringArray(row.tags) });
       }
       return tasks;
     } catch (error) {
@@ -329,8 +352,8 @@ class DatabaseManager {
 
     try {
       const [result] = await this.database.executeSql(
-        `INSERT INTO tasks (title, description, due_date, reminder_date, status, recurrence, recurrence_interval)
-         VALUES (?, ?, ?, ?, ?, ?, ?);`,
+        `INSERT INTO tasks (title, description, due_date, reminder_date, status, recurrence, recurrence_interval, tags)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?);`,
         [
           task.title,
           task.description || null,
@@ -339,6 +362,7 @@ class DatabaseManager {
           task.status || 'todo',
           task.recurrence || null,
           task.recurrence_interval ?? null,
+          JSON.stringify(task.tags ?? []),
         ]
       );
 
@@ -348,7 +372,8 @@ class DatabaseManager {
         [result.insertId]
       );
 
-      return createdTask.rows.item(0);
+      const row = createdTask.rows.item(0);
+      return { ...row, tags: parseStringArray(row.tags) };
     } catch (error) {
       console.error('Error adding task:', error);
       throw error;
@@ -375,7 +400,9 @@ class DatabaseManager {
     const updateFields = Object.keys(safeUpdates)
       .map(key => `${key} = ?`)
       .join(', ');
-    const values = Object.values(safeUpdates);
+    const values = Object.entries(safeUpdates).map(([key, value]) =>
+      key === 'tags' ? JSON.stringify(value ?? []) : value
+    );
 
     if (updateFields.length === 0) return;
 
@@ -415,7 +442,8 @@ class DatabaseManager {
       );
       const tasks: Task[] = [];
       for (let i = 0; i < results.rows.length; i++) {
-        tasks.push(results.rows.item(i));
+        const row = results.rows.item(i);
+        tasks.push({ ...row, tags: parseStringArray(row.tags) });
       }
       return tasks;
     } catch (error) {
@@ -859,7 +887,7 @@ class DatabaseManager {
     };
 
     const [tasks, memories, habits, reflections, recurring] = await Promise.all([
-      readAll<Task>('tasks', item => item),
+      readAll<Task>('tasks', item => ({ ...item, tags: parseStringArray(item.tags) })),
       readAll<Memory>('memories', item => ({ ...item, tags: JSON.parse(item.tags) })),
       readAll<Habit>('habits', item => ({
         ...item,
@@ -911,8 +939,8 @@ class DatabaseManager {
         await this.database.executeSql(
           `${insertOrReplace} INTO tasks
            (id, title, description, due_date, reminder_date, status, created_at, completed_at,
-            recurrence, recurrence_interval)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?);`,
+            recurrence, recurrence_interval, tags)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);`,
           [
             task.id ?? null,
             task.title,
@@ -924,6 +952,7 @@ class DatabaseManager {
             task.completed_at ?? null,
             task.recurrence ?? null,
             task.recurrence_interval ?? null,
+            JSON.stringify(task.tags ?? []),
           ]
         );
       }

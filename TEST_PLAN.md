@@ -56,23 +56,24 @@ known defects listed in §8 remain documented and ticketed.
 |---|---|---|
 | Natural-language parsing | `__tests__/utils/taskParser.test.ts` | default 9 PM reminder, title cleanup, daily/weekly/monthly recurrence, midnight defect |
 | Date formatting | `__tests__/utils/commons.test.ts` | Today/Tomorrow labels, 12-hour clock, IST rendering |
-| Database layer | `__tests__/utils/database.test.ts` | table creation, CRUD parameter binding, JSON columns, boolean columns, archived habits, deletes |
+| Database layer | `__tests__/utils/database.test.ts` | table creation, CRUD parameter binding, JSON columns, task/memory tags, boolean columns, archived habits, deletes |
 | Recurrence + scheduling | `__tests__/utils/notifications.test.ts` | `computeNextOccurrence`, trigger timestamp, permission flow, month-end defect |
 | Tool layer | `__tests__/utils/tools.test.ts` | `clientTools` task/memory/habit/reflection/recurring/usage CRUD, notification side effects |
 | Reflection reminder service | `__tests__/utils/reflectionReminder.test.ts` | preference gating, 9 PM boundary, dedupe, cancel-all defect |
 | Version checker | `__tests__/utils/versionChecker.test.ts` | 24 h cache, `.dev` bundle ids, store updates, silent failures |
 | Usage stats | `__tests__/utils/usageStats.test.ts` | platform gating, permission prompt, 24 h / 7 d windows, native errors |
 | Responsive sizing | `__tests__/utils/responsive.test.ts` | width/height scaling breakpoints |
-| Stores | `__tests__/store/*.test.ts` | task, habit, memory, reflection, recurring, usage, user, theme, message |
+| Stores | `__tests__/store/*.test.ts` | task, habit, memory, reflection, recurring, usage, user, theme, message, saved search filters |
 | Hooks | `__tests__/hooks/*.test.tsx` | `useTheme`, `useVoiceRecognition` permissions/events |
-| Components | `__tests__/components/*.test.tsx` | all 14 shared components, including gestures, calendar, charts, modal |
+| Components | `__tests__/components/*.test.tsx` | all shared components, including gestures, calendar, charts, modal, highlighted text |
 | Screens | `__tests__/screens/routes.test.tsx` | smoke tests for 17 routes (onboarding branch covered separately, search/weekly/backup/quick-capture included) |
+| Search & tags | `__tests__/utils/search.test.ts`, `__tests__/screens/search.test.tsx`, `__tests__/screens/tasks-tags.test.tsx`, `__tests__/store/searchFilterStore.test.ts` | tag parsing, date ranges, matching, saved filters, task-tag filtering |
 | Backup & restore | `__tests__/utils/exportImport.test.ts` | JSON/CSV export, AES encryption, restore, notification rescheduling |
 | Notification actions | `__tests__/utils/notificationActions.test.ts` | Done / Snooze 10 min handling |
 | Localization | `__tests__/utils/i18n.test.ts`, `__tests__/screens/localization.test.tsx` | English/Hindi strings, interpolation, Hindi screen rendering |
 | Home-screen widget | `__tests__/utils/widgetData.test.ts`, `__tests__/config/widget.test.ts` | snapshot data, plugin config, generated Android provider |
 
-Current run: **41 suites / 321 tests**. Statement coverage: **57%+** (run
+Current run: **46 suites / 344 tests**. Statement coverage: **57%+** (run
 `npm run test:ci` for the exact table). The remaining uncovered code is native
 shell/config and UI branches that require a device.
 
